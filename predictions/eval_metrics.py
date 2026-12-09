@@ -24,7 +24,7 @@ import json
 import math
 import numpy as np
 from datetime import datetime, timedelta
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -36,21 +36,10 @@ TRACKER_PATH = os.path.join(PRED_DIR, "logs", "eval_tracker.json")
 # ─────────────────────────────────────────────────────────────────────
 
 def compute_classification_metrics(results):
-    """
-    Compute precision, recall, F1, accuracy from graded predictions.
-
-    In our context:
-      - Positive class = HIT (prediction was correct)
-      - Negative class = MISS (prediction was wrong)
-
-    For per-direction breakdown (OVER/UNDER), we compute metrics separately
-    since the pipeline is UNDER-dominant and class balance matters.
-
-    Returns dict with overall + per-direction + per-stat + per-tier metrics.
-    """
-    graded = [r for r in results if r.get("result") in ("HIT", "MISS")]
+    """Evaluate settled OVER/UNDER picks, treating OVER as the positive class."""
+    graded = _settled_directions(results)
     if not graded:
-        return {"error": "no graded results"}
+        return {"error": "no settled directional results"}
 
     # Overall
     overall = _classification_from_list(graded)
@@ -78,79 +67,65 @@ def compute_classification_metrics(results):
 
     return {
         "overall": overall,
+        "positive_class": "OVER",
+        "always_under_accuracy": round((overall["tn"] + overall["fp"]) / overall["n"], 4),
+        "always_over_accuracy": round((overall["tp"] + overall["fn"]) / overall["n"], 4),
         "by_direction": by_direction,
         "by_stat": by_stat,
         "by_tier": by_tier,
     }
 
 
+def _settled_directions(results):
+    return [row for row in results if isinstance(row, dict)
+            and row.get("result") in ("HIT", "MISS")
+            and row.get("direction") in ("OVER", "UNDER")]
+
+
 def _classification_from_list(results):
-    """Compute TP/FP/FN/TN, precision, recall, F1, accuracy from a list of graded results."""
-    tp = sum(1 for r in results if r["result"] == "HIT")
-    fn = sum(1 for r in results if r["result"] == "MISS")
-    total = tp + fn
+    counts = Counter((r["direction"], r["result"]) for r in results)
+    tp, fp = counts["OVER", "HIT"], counts["OVER", "MISS"]
+    tn, fn = counts["UNDER", "HIT"], counts["UNDER", "MISS"]
+    hits = tp + tn
+    total = len(results)
 
-    # In binary HIT/MISS:
-    #   precision = TP / (TP + FP). Since every prediction is a "positive" claim
-    #   (we predict HIT), FP = MISS, so precision = accuracy.
-    #   recall = TP / (TP + FN) = same thing.
-    #
-    # More useful: treat OVER and UNDER as separate classes for macro F1.
-    # But for single-direction analysis, we use a different framing:
-    #   For UNDER predictions: TP = actual < line, FP = actual >= line
-    #   For OVER predictions: TP = actual > line, FP = actual <= line
-
-    accuracy = tp / total if total > 0 else 0
-
-    # For single-class (all predictions are positive claims), F1 = accuracy
-    # More meaningful: compute F1 treating HIT as positive class
-    precision = tp / total if total > 0 else 0  # all predictions are "positive"
-    recall = 1.0  # we predict on every line, so recall = 1 trivially
-
-    # Binary F1 with actual class balance
-    # Reframe: for each prediction, was the predicted direction correct?
-    # This is just accuracy. F1 becomes interesting in macro-average across slices.
-    f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0
+    def ratio(num, denom):
+        return round(num / denom, 4) if denom else 0.0
 
     return {
         "n": total,
-        "hits": tp,
-        "misses": fn,
-        "accuracy": round(accuracy, 4),
-        "precision": round(precision, 4),
-        "recall": round(recall, 4),
-        "f1": round(f1, 4),
+        "tp": tp, "fp": fp, "tn": tn, "fn": fn,
+        "hits": hits, "misses": fp + fn,
+        "accuracy": ratio(hits, total),
+        "precision": ratio(tp, tp + fp),
+        "recall": ratio(tp, tp + fn),
+        "f1": ratio(2 * tp, 2 * tp + fp + fn),
     }
 
 
 def compute_macro_f1(results):
-    """
-    Macro F1 across stat types — the useful F1 for this pipeline.
+    """Compute equal-weighted F1 over OVER and UNDER on the settled board."""
+    rows = _settled_directions(results)
 
-    Averages F1 per stat type equally, regardless of how many predictions
-    each stat has. This penalizes poor performance on rare stats (BLK, STL)
-    equally to common stats (PTS, REB).
-    """
-    graded = [r for r in results if r.get("result") in ("HIT", "MISS")]
-    stat_groups = defaultdict(list)
-    for r in graded:
-        stat_groups[r.get("stat", "?")].append(r)
+    def class_average(group):
+        counts = _classification_from_list(group)
+        misses = counts["misses"]
+        scores = []
+        for correct in (counts["tp"], counts["tn"]):
+            denom = 2 * correct + misses
+            if denom:
+                scores.append(2 * correct / denom)
+        return round(sum(scores) / len(scores), 4) if scores else 0.0
 
-    f1_scores = []
-    details = {}
-    for stat, group in sorted(stat_groups.items()):
-        if len(group) < 3:
-            continue
-        hits = sum(1 for r in group if r["result"] == "HIT")
-        total = len(group)
-        acc = hits / total
-        # F1 in binary: 2*p*r/(p+r), with p=acc, r=1 → F1 = 2*acc/(acc+1)
-        f1 = 2 * acc / (acc + 1) if acc > 0 else 0
-        f1_scores.append(f1)
-        details[stat] = {"n": total, "accuracy": round(acc, 4), "f1": round(f1, 4)}
-
-    macro_f1 = sum(f1_scores) / len(f1_scores) if f1_scores else 0
-    return {"macro_f1": round(macro_f1, 4), "per_stat": details}
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row.get("stat", "?")].append(row)
+    details = {
+        stat: {"n": len(group), "accuracy": _classification_from_list(group)["accuracy"],
+               "f1": class_average(group)}
+        for stat, group in sorted(groups.items()) if len(group) >= 3
+    }
+    return {"macro_f1": class_average(rows), "per_stat": details}
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -608,27 +583,8 @@ def _pearson_correlation(x, y):
 # ─────────────────────────────────────────────────────────────────────
 
 def compute_confusion_matrix(results):
-    """
-    Compute confusion matrix for binary HIT/MISS classification.
-
-    For OVER/UNDER prop betting:
-      - True Positive (TP):  Predicted HIT and was HIT
-      - False Positive (FP): Predicted HIT but was MISS (never happens — we predict all)
-      - True Negative (TN):  Predicted MISS and was MISS (N/A — we don't abstain)
-      - False Negative (FN): Predicted HIT but was MISS
-
-    More useful framing by DIRECTION:
-      For UNDER predictions:
-        TP = predicted UNDER, actual < line (correct)
-        FP = predicted UNDER, actual >= line (wrong)
-      For OVER predictions:
-        TP = predicted OVER, actual > line (correct)
-        FP = predicted OVER, actual <= line (wrong)
-
-    Returns overall + per-direction + per-tier confusion matrices with
-    derived metrics: specificity, sensitivity, MCC (Matthews Correlation Coefficient).
-    """
-    graded = [r for r in results if isinstance(r, dict) and r.get("result") in ("HIT", "MISS")]
+    """Compute actual-by-predicted direction tables, with UNDER first."""
+    graded = _settled_directions(results)
     if not graded:
         return {"error": "no graded results"}
 
@@ -665,35 +621,10 @@ def compute_confusion_matrix(results):
 
 
 def _confusion_from_list(results):
-    """
-    Build confusion matrix and derived metrics from a list of graded results.
-
-    Since every prop gets a prediction (OVER or UNDER), we frame this as:
-      - Positive class = prediction is correct (HIT)
-      - Negative class = prediction is wrong (MISS)
-
-    For a more decision-relevant matrix, we also compute by margin buckets:
-    how often do we get it right when the actual is far from the line vs. close.
-    """
-    tp = sum(1 for r in results if r["result"] == "HIT")
-    fn = sum(1 for r in results if r["result"] == "MISS")
-    total = tp + fn
-
-    accuracy = tp / total if total > 0 else 0
-    error_rate = fn / total if total > 0 else 0
-
-    # Matthews Correlation Coefficient (MCC) for binary classification
-    # MCC requires a 2x2 matrix. Since we predict on every line (no abstaining),
-    # we frame it as: for each prediction, was the actual consistent with our direction?
-    # TP: HIT, FP: 0 (we always predict), TN: 0, FN: MISS
-    # In a proper 2-class setup: split by "would OVER have been right?" vs "would UNDER?"
-    over_correct = sum(1 for r in results if r["result"] == "HIT" and r.get("direction") == "OVER")
-    over_wrong = sum(1 for r in results if r["result"] == "MISS" and r.get("direction") == "OVER")
-    under_correct = sum(1 for r in results if r["result"] == "HIT" and r.get("direction") == "UNDER")
-    under_wrong = sum(1 for r in results if r["result"] == "MISS" and r.get("direction") == "UNDER")
-
-    # MCC from 2x2 table
-    mcc = _matthews_cc(over_correct, over_wrong, under_correct, under_wrong)
+    """Use the same directional counts as precision, recall, and F1."""
+    metrics = _classification_from_list(results)
+    tp, fp = metrics["tp"], metrics["fp"]
+    tn, fn = metrics["tn"], metrics["fn"]
 
     # Margin analysis: how accuracy changes with distance from line
     margin_buckets = defaultdict(lambda: {"hits": 0, "total": 0})
@@ -722,13 +653,11 @@ def _confusion_from_list(results):
             }
 
     return {
-        "n": total,
-        "tp": tp,
-        "fn": fn,
-        "accuracy": round(accuracy, 4),
-        "error_rate": round(error_rate, 4),
-        "mcc": round(mcc, 4),
-        "matrix": [[tp, fn]],  # [[correct, incorrect]]
+        **metrics,
+        "error_rate": round(metrics["misses"] / metrics["n"], 4),
+        "mcc": round(_matthews_cc(tp, fp, tn, fn), 4),
+        "labels": ["UNDER", "OVER"],
+        "matrix": [[tn, fp], [fn, tp]],
         "margin_analysis": margin_analysis,
     }
 
@@ -753,8 +682,9 @@ def render_confusion_matrix(cm_data):
 
     lines = []
     lines.append("  ┌─ CONFUSION MATRIX ───────────────────────────────────────┐")
-    lines.append(f"  │ Overall: {overall['tp']} correct, {overall['fn']} incorrect "
-                 f"({overall['accuracy']:.1%} acc)")
+    lines.append("  │ Actual vs predicted       UNDER    OVER")
+    for label, (under, over) in zip(overall["labels"], overall["matrix"]):
+        lines.append(f"  │ Actual {label:<5s}          {under:>7d} {over:>7d}")
     lines.append(f"  │ MCC: {overall['mcc']:+.4f}  "
                  f"(+1=perfect, 0=random, -1=inverse)")
     lines.append(f"  │")
@@ -767,7 +697,7 @@ def render_confusion_matrix(cm_data):
             if d in by_dir:
                 dd = by_dir[d]
                 lines.append(
-                    f"  │   {d:5s}: {dd['tp']:>4d} HIT / {dd['fn']:>4d} MISS  "
+                    f"  │   {d:5s}: {dd['hits']:>4d} HIT / {dd['misses']:>4d} MISS  "
                     f"({dd['accuracy']:.1%})  MCC={dd['mcc']:+.3f}"
                 )
 
@@ -794,7 +724,7 @@ def render_confusion_matrix(cm_data):
             if tier in by_tier:
                 t = by_tier[tier]
                 lines.append(
-                    f"  │   Tier {tier}:     {t['tp']:>4d}  {t['fn']:>4d}  "
+                    f"  │   Tier {tier}:     {t['hits']:>4d}  {t['misses']:>4d}  "
                     f"{t['accuracy']:.1%}  {t['mcc']:+.3f}"
                 )
 
@@ -1457,7 +1387,7 @@ def evaluate_date(date_str, verbose=True):
         results = []
 
     # Only use graded results (skip non-dict entries from malformed files)
-    graded = [r for r in results if isinstance(r, dict) and r.get("result") in ("HIT", "MISS")]
+    graded = _settled_directions(results)
     if not graded:
         print(f"[WARN] No graded results for {date_str}")
         return None
@@ -1477,6 +1407,7 @@ def evaluate_date(date_str, verbose=True):
 
     metrics = {
         "date": date_str,
+        "classification_version": 2,
         "evaluated_at": datetime.now().isoformat(),
         "n_graded": len(graded),
         "classification": classification,
@@ -1565,6 +1496,7 @@ def _update_tracker(date_str, metrics):
     mf1 = metrics.get("macro_f1", {})
 
     tracker[date_str] = {
+        "classification_version": metrics["classification_version"],
         "n": cls.get("n", 0),
         "accuracy": cls.get("accuracy", 0),
         "f1": cls.get("f1", 0),
@@ -1597,15 +1529,18 @@ def _print_report(date_str, metrics):
 
     print(f"\n  ┌─ CLASSIFICATION ─────────────────────────────────────────────┐")
     print(f"  │ Accuracy:  {overall.get('accuracy', 0):.1%}  ({overall.get('hits', 0)}/{overall.get('n', 0)})")
-    print(f"  │ F1 Score:  {overall.get('f1', 0):.4f}")
-    print(f"  │ Macro F1:  {mf1.get('macro_f1', 0):.4f}  (averaged across stat types)")
+    print(f"  │ OVER F1:  {overall.get('f1', 0):.4f}")
+    print(f"  │ Macro F1:  {mf1.get('macro_f1', 0):.4f}  (averaged across outcome directions)")
+
+    print(f"  │ Always UNDER: {cls['always_under_accuracy']:.1%}  "
+          f"Always OVER: {cls['always_over_accuracy']:.1%}")
 
     # Per-direction
     by_dir = cls.get("by_direction", {})
     for d in ("OVER", "UNDER"):
         if d in by_dir:
             dd = by_dir[d]
-            print(f"  │   {d:5s}:  {dd['accuracy']:.1%} acc, F1={dd['f1']:.4f}  (n={dd['n']})")
+            print(f"  │   {d:5s}:  {dd['accuracy']:.1%} acc  (n={dd['n']})")
 
     # Per-stat F1
     stat_f1 = mf1.get("per_stat", {})
@@ -1925,8 +1860,9 @@ def print_tracker_summary():
         t = tracker[date_str]
         n = t.get("n", 0)
         acc = t.get("accuracy", 0)
-        f1 = t.get("f1", 0)
-        mf1 = t.get("macro_f1", 0)
+        directional = t.get("classification_version") == 2
+        f1 = f"{t['f1']:.4f}" if directional else "--"
+        mf1 = f"{t['macro_f1']:.4f}" if directional else "--"
 
         brier = f"{t['brier']:.4f}" if t.get("brier") else "  --  "
         auc = f"{t['roc_auc']:.3f}" if t.get("roc_auc") else " -- "
@@ -1935,7 +1871,7 @@ def print_tracker_summary():
         pnl = f"${t['pnl']:+.0f}" if t.get("pnl") is not None else "  -- "
 
         print(
-            f"  {date_str:<12s} {n:>5d} {acc:>6.1%} {f1:>6.4f} {mf1:>6.4f} "
+            f"  {date_str:<12s} {n:>5d} {acc:>6.1%} {f1:>6s} {mf1:>6s} "
             f"{brier:>7s} {auc:>6s} {ece:>6s} {roi:>7s} {pnl:>7s}"
         )
 

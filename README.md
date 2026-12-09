@@ -18,6 +18,30 @@ python3 predictions/run_board_v5.py 2026-03-20 /tmp/board.json
 python3 predictions/grade_results.py 2026-03-19
 ```
 
+## Verify a graded board offline
+
+Run the evaluator on the included March 29 board from the repository root:
+
+```bash
+python -m pip install numpy
+python predictions/eval_metrics.py 2026-03-29
+python -m unittest discover -s tests -p 'test_directional_evaluation.py'
+```
+
+The evaluator reads the day's graded lines and writes `eval_metrics.json` beside them.
+It updates the corresponding date in `predictions/logs/eval_tracker.json`. Version 2
+classification counts settled OVER and UNDER picks. Pushes, DNPs and skips are
+excluded. Matrix rows are actual directions and columns are predicted directions;
+both use UNDER, OVER ordering. Precision, recall and binary F1 use OVER as the
+positive class. Macro F1 gives each direction present in the predictions or outcomes
+equal weight. Undefined binary ratios use zero. Historical tracker entries need
+reevaluation before their F1 scores are comparable.
+
+Compare the observed hit rate to the report's always-UNDER and always-OVER baselines
+on the same picks. This archive contains a single graded board. Establishing an
+out-of-sample edge requires multiple held-out dates, as-of features and executable
+prices after fees. The offline check requires no credentials or live wagers.
+
 ## Architecture
 
 ```
