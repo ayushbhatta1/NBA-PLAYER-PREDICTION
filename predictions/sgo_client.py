@@ -4,7 +4,7 @@ Sports Game Odds API client for NBA player props.
 Fetches real sportsbook lines (FanDuel, DraftKings, BetMGM, Caesars, ESPN BET).
 
 API: https://api.sportsgameodds.com/v2/
-Auth: apiKey query parameter
+Auth: X-Api-Key header (never in the URL, so errors and logs cannot leak it)
 Counting: 1 credit = 1 event (game), not per prop line
 
 NOTE: Player props are only available on upcoming/live games.
@@ -19,6 +19,7 @@ import time
 import requests
 from datetime import datetime, timedelta
 from collections import defaultdict
+from urllib.parse import urlparse
 
 try:
     from config import Settings
@@ -37,6 +38,18 @@ FREE_TIER_LIMITS = {
 }
 
 # Priority bookmakers for consensus line
+def _safe_error(exc):
+    """Describe a request error by status code and URL path only (no query, no key)."""
+    resp = getattr(exc, "response", None)
+    req = getattr(exc, "request", None)
+    url = getattr(resp, "url", None) or getattr(req, "url", None) or ""
+    path = urlparse(url).path if url else ""
+    status = getattr(resp, "status_code", None)
+    if status is not None:
+        return f"HTTP {status} {path}".strip()
+    return f"{type(exc).__name__} {path}".strip()
+
+
 PRIORITY_BOOKS = ["fanduel", "draftkings", "betmgm", "caesars", "espnbet"]
 
 # Map SGO stat IDs to our pipeline stat names
@@ -60,6 +73,7 @@ class SGOClient:
         if not self.api_key:
             raise ValueError("No SGO API key. Set SGO_API_KEY env var or add to .env")
         self.session = requests.Session()
+        self.session.headers["X-Api-Key"] = self.api_key
         self.cache_dir = os.path.join(os.path.dirname(__file__), "cache", "sgo")
         os.makedirs(self.cache_dir, exist_ok=True)
         self.quota_tracker_path = os.path.join(self.cache_dir, "quota_tracker.json")
@@ -105,9 +119,6 @@ class SGOClient:
 
     def _get(self, endpoint, params=None):
         """Make authenticated GET request."""
-        if params is None:
-            params = {}
-        params["apiKey"] = self.api_key
         url = f"{BASE_URL}/{endpoint}"
         resp = self.session.get(url, params=params, timeout=30)
         resp.raise_for_status()
@@ -328,7 +339,8 @@ class SGOClient:
         end = dt.fromisoformat(starts_before)
 
         batch_num = 0
-        while current < end:
+        failed = []
+        while current <= end:
             batch_end = min(current + timedelta(days=batch_days), end)
             batch_num += 1
             sa = current.strftime("%Y-%m-%dT00:00:00Z")
@@ -345,11 +357,14 @@ class SGOClient:
                 all_events.extend(events)
                 log.info("%s: %d events", batch_label, len(events))
             except Exception as e:
-                log.warning("%s: ERROR %s", batch_label, e)
+                log.warning("%s: ERROR %s", batch_label, _safe_error(e))
+                failed.append(f"{current.strftime('%Y-%m-%d')}..{batch_end.strftime('%Y-%m-%d')}")
 
             current = batch_end + timedelta(days=1)
             time.sleep(0.3)
 
+        if failed:
+            raise RuntimeError(f"SGO historical fetch incomplete; failed date ranges: {', '.join(failed)}")
         return all_events
 
     def extract_team_odds(self, events):
@@ -488,8 +503,9 @@ class SGOClient:
                 results[endpoint] = data
                 log.info(f"[SGO] {endpoint}: {type(data).__name__}, {len(data) if isinstance(data, (list, dict)) else 'N/A'} items")
             except Exception as e:
-                log.warning(f"[SGO] {endpoint}: ERROR {e}")
-                results[endpoint] = str(e)
+                msg = _safe_error(e)
+                log.warning(f"[SGO] {endpoint}: ERROR {msg}")
+                results[endpoint] = msg
         return results
 
 

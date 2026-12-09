@@ -2,6 +2,7 @@
 """
 Kalshi API client for NBA player prop market data.
 Pulls exchange odds (implied probabilities) for calibration + CLV tracking.
+Only public market-data endpoints are used, so the client is unauthenticated.
 
 Usage:
     python3 kalshi_client.py --markets          # List today's NBA markets
@@ -32,38 +33,24 @@ DEMO_URL = "https://demo-trading-api.kalshi.com/trade-api/v2"
 
 # Rate limit: 10 req/s
 RATE_LIMIT = 0.15
+TIMEOUT = 20
+MAX_PAGES = 50  # safety cap when following cursors
+
+NBA_TERMS = ["NBA", "BASKETBALL", "LAKERS", "CELTICS", "KNICKS",
+             "CAVALIERS", "BUCKS", "SUNS", "MAGIC", "NETS",
+             "ROCKETS", "MAVERICKS", "CLIPPERS", "BLAZERS",
+             "HORNETS", "PISTONS", "RAPTORS"]
 
 CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "kalshi")
 
 
 class KalshiClient:
-    """Kalshi exchange API client."""
+    """Kalshi exchange API client (public market data, no auth)."""
 
-    def __init__(self, api_key=None, email=None, password=None, demo=False):
+    def __init__(self, demo=False):
         self.base = DEMO_URL if demo else BASE_URL
-        self.token = None
-        self.api_key = api_key
         self.last_call = 0
         os.makedirs(CACHE_DIR, exist_ok=True)
-
-        if email and password:
-            self._login(email, password)
-        elif api_key:
-            self.token = api_key
-
-    def _login(self, email, password):
-        """Login with email/password to get bearer token."""
-        data = json.dumps({"email": email, "password": password}).encode()
-        req = Request(f"{self.base}/login", data=data, method="POST")
-        req.add_header("Content-Type", "application/json")
-        try:
-            resp = urlopen(req)
-            result = json.loads(resp.read())
-            self.token = result.get("token")
-            log.info("[Kalshi] Logged in, token obtained")
-        except HTTPError as e:
-            body = e.read().decode()
-            log.error("[Kalshi] Login failed: %s %s", e.code, body)
 
     def _rate_limit(self):
         elapsed = time.time() - self.last_call
@@ -72,19 +59,17 @@ class KalshiClient:
         self.last_call = time.time()
 
     def _get(self, path, params=None):
-        """Make authenticated GET request."""
+        """Make a public GET request."""
         self._rate_limit()
         url = f"{self.base}{path}"
         if params:
             url += "?" + urlencode({k: v for k, v in params.items() if v is not None})
 
         req = Request(url, method="GET")
-        if self.token:
-            req.add_header("Authorization", f"Bearer {self.token}")
         req.add_header("Accept", "application/json")
 
         try:
-            resp = urlopen(req)
+            resp = urlopen(req, timeout=TIMEOUT)
             return json.loads(resp.read())
         except HTTPError as e:
             body = e.read().decode()
@@ -129,42 +114,36 @@ class KalshiClient:
         """Get order book for a market."""
         return self._get(f"/markets/{ticker}/orderbook")
 
-    def search_nba_events(self):
-        """Find all NBA-related events by searching common series tickers."""
-        nba_events = []
-        # Try common NBA series ticker patterns
-        search_terms = ["NBA", "KXNBA", "NBAPROPS", "KXNBAPROPS"]
+    @staticmethod
+    def _is_nba_event(evt):
+        title = (evt.get("title", "") + " " + evt.get("sub_title", "")).upper()
+        ticker = evt.get("event_ticker", "").upper()
+        series = evt.get("series_ticker", "").upper()
+        cat = evt.get("category", "").upper()
+        return any(term in title or term in ticker or term in series or term in cat
+                   for term in NBA_TERMS)
 
-        # First try: get all open events and filter
-        log.info("[Kalshi] Searching for NBA events...")
-        result = self._get("/events", {"status": "open", "limit": 200})
-        if result and "events" in result:
-            for evt in result["events"]:
-                title = (evt.get("title", "") + " " + evt.get("sub_title", "")).upper()
-                ticker = evt.get("event_ticker", "").upper()
-                series = evt.get("series_ticker", "").upper()
-                cat = evt.get("category", "").upper()
-                if any(term in title or term in ticker or term in series or term in cat
-                       for term in ["NBA", "BASKETBALL", "LAKERS", "CELTICS", "KNICKS",
-                                    "CAVALIERS", "BUCKS", "SUNS", "MAGIC", "NETS",
-                                    "ROCKETS", "MAVERICKS", "CLIPPERS", "BLAZERS",
-                                    "HORNETS", "PISTONS", "RAPTORS"]):
-                    nba_events.append(evt)
-
-            # If no NBA events found in first page, try with cursor
+    def _paginate(self, path, params, key):
+        """Yield items under `key`, following the cursor until exhausted (capped at MAX_PAGES)."""
+        cursor = None
+        for _ in range(MAX_PAGES):
+            page_params = dict(params)
+            if cursor:
+                page_params["cursor"] = cursor
+            result = self._get(path, page_params)
+            if not result or key not in result:
+                return
+            yield from result[key]
             cursor = result.get("cursor")
-            pages = 1
-            while cursor and pages < 5 and not nba_events:
-                result = self._get("/events", {"status": "open", "limit": 200, "cursor": cursor})
-                if not result or "events" not in result:
-                    break
-                for evt in result["events"]:
-                    title = (evt.get("title", "") + " " + evt.get("sub_title", "")).upper()
-                    if "NBA" in title or "BASKETBALL" in title:
-                        nba_events.append(evt)
-                cursor = result.get("cursor")
-                pages += 1
+            if not cursor:
+                return
+        log.warning("[Kalshi] %s: stopped after %d pages (cursor not exhausted)", path, MAX_PAGES)
 
+    def search_nba_events(self):
+        """Find all open NBA-related events across every page of /events."""
+        log.info("[Kalshi] Searching for NBA events...")
+        nba_events = [evt for evt in self._paginate("/events", {"status": "open", "limit": 200}, "events")
+                      if self._is_nba_event(evt)]
         log.info("[Kalshi] Found %d NBA events", len(nba_events))
         return nba_events
 
@@ -175,15 +154,10 @@ class KalshiClient:
 
         for evt in events:
             event_ticker = evt.get("event_ticker", "")
-            result = self._get("/markets", {
-                "event_ticker": event_ticker,
-                "status": "open",
-                "limit": 200,
-            })
-            if result and "markets" in result:
-                for mkt in result["markets"]:
-                    mkt["_event"] = evt  # attach parent event
-                    all_markets.append(mkt)
+            params = {"event_ticker": event_ticker, "status": "open", "limit": 200}
+            for mkt in self._paginate("/markets", params, "markets"):
+                mkt["_event"] = evt  # attach parent event
+                all_markets.append(mkt)
 
         log.info("[Kalshi] Found %d NBA markets", len(all_markets))
         return all_markets
@@ -208,26 +182,33 @@ class KalshiClient:
         return props
 
     def _parse_market_title(self, title, subtitle, mkt):
-        """Extract player/stat/line from market title."""
+        """Extract player/stat/line/side from market title.
+
+        Returns None for unrecognised titles and for markets with no price.
+        """
         title_lower = title.lower()
+        stats_re = r"(points?|rebounds?|assists?|steals?|blocks?|three.?pointers?|3.?pointers?|3pm)"
 
         # Pattern: "Will [Player] [get/score/record] [X]+ [stat]?"
         m = re.match(
-            r"will\s+(.+?)\s+(?:score|get|record|have)\s+(\d+\.?\d*)\+?\s+(points?|rebounds?|assists?|steals?|blocks?|three.?pointers?|3.?pointers?|3pm)",
+            r"will\s+(.+?)\s+(?:score|get|record|have)\s+(\d+\.?\d*)(\+?)\s+" + stats_re,
             title_lower
         )
-        if not m:
+        if m:
+            player_raw, threshold_raw, plus, stat_raw = m.groups()
+            side = "over"
+        else:
             # Pattern: "[Player] Over/Under [X] [stat]"
-            m = re.match(
-                r"(.+?)\s+(?:over|under)\s+(\d+\.?\d*)\s+(points?|rebounds?|assists?|steals?|blocks?|three.?pointers?|3.?pointers?|3pm)",
-                title_lower
-            )
-        if not m:
-            return None
+            m = re.match(r"(.+?)\s+(over|under)\s+(\d+\.?\d*)\s+" + stats_re, title_lower)
+            if not m:
+                return None
+            player_raw, side, threshold_raw, stat_raw = m.groups()
+            plus = ""
 
-        player_name = m.group(1).strip().title()
-        threshold = float(m.group(2))
-        stat_raw = m.group(3).lower()
+        player_name = player_raw.strip().title()
+        threshold = float(threshold_raw)
+        # "25+" means >= 25, i.e. over 24.5; "Over 24.5" is already a line.
+        line = threshold - 0.5 if plus else threshold
 
         # Map to our stat keys
         stat_map = {
@@ -241,7 +222,7 @@ class KalshiClient:
             '3 pointer': '3pm', '3 pointers': '3pm',
             '3pm': '3pm',
         }
-        stat = stat_map.get(stat_raw, stat_raw)
+        stat = stat_map.get(stat_raw.lower(), stat_raw.lower())
 
         # Extract prices
         yes_bid = mkt.get("yes_bid", 0) or 0
@@ -251,18 +232,21 @@ class KalshiClient:
         last_price = mkt.get("last_price", 0) or 0
         volume = mkt.get("volume", 0) or 0
 
-        # Mid price as implied probability
+        # Mid price of YES as implied probability of the title's side
         if yes_bid and yes_ask:
-            implied_over = (yes_bid + yes_ask) / 200  # cents to probability
+            implied_yes = (yes_bid + yes_ask) / 200  # cents to probability
         elif last_price:
-            implied_over = last_price / 100
+            implied_yes = last_price / 100
         else:
-            implied_over = 0.5
+            return None  # no quotes: no price information, skip
+
+        implied_over = implied_yes if side == "over" else 1 - implied_yes
 
         return {
             "player": player_name,
             "stat": stat,
-            "line": threshold - 0.5,  # Convert "25+" to line 24.5
+            "line": line,
+            "side": side,
             "kalshi_ticker": mkt.get("ticker", ""),
             "kalshi_yes_bid": yes_bid,
             "kalshi_yes_ask": yes_ask,
@@ -355,8 +339,6 @@ def main():
     parser = argparse.ArgumentParser(description="Kalshi NBA market data")
     settings = Settings.from_env()
     configure_logging(settings)
-    parser.add_argument("--key", default=settings.kalshi_api_key,
-                        help="API key (default: KALSHI_API_KEY; market data works without one)")
     parser.add_argument("--markets", action="store_true", help="List NBA markets")
     parser.add_argument("--props", action="store_true", help="Pull player props")
     parser.add_argument("--compare", metavar="BOARD", help="Compare model vs Kalshi")
@@ -365,7 +347,7 @@ def main():
     parser.add_argument("--demo", action="store_true", help="Use demo API")
     args = parser.parse_args()
 
-    client = KalshiClient(api_key=args.key, demo=args.demo)
+    client = KalshiClient(demo=args.demo)
 
     if args.status:
         status = client.get_exchange_status()
