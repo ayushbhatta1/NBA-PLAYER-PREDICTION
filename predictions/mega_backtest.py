@@ -8,7 +8,12 @@ multi-factor combos, and more.
 Goal: Find a strategy that can win 10-20 days in a row.
 """
 
-import csv, json, sys, os, math, random
+import csv
+import json
+import sys
+import os
+import math
+import random
 from collections import defaultdict
 from datetime import datetime, timedelta
 from itertools import combinations
@@ -48,7 +53,7 @@ def parse_minutes(s):
     try:
         if ':' in str(s): p = str(s).split(':'); return float(p[0]) + float(p[1])/60
         return float(s)
-    except: return 0
+    except Exception: return 0
 
 def load_data():
     """Load all player games from CSV, sorted by date."""
@@ -101,7 +106,7 @@ def load_data():
     return player_games
 
 
-def compute_props(player_games, stats=['pts','reb','ast','3pm','blk','stl','pra'],
+def compute_props(player_games, stats=('pts','reb','ast','3pm','blk','stl','pra'),
                   inflation=4):
     """Generate all testable props from player history.
     Returns list of dicts with features + actual outcome."""
@@ -186,7 +191,7 @@ def compute_props(player_games, stats=['pts','reb','ast','3pm','blk','stl','pra'
                 # Day of week
                 try:
                     dow = datetime.strptime(current['date'], '%Y-%m-%d').weekday()
-                except: dow = -1
+                except Exception: dow = -1
 
                 # Month / season phase
                 month = int(current['date'][5:7])
@@ -197,7 +202,7 @@ def compute_props(player_games, stats=['pts','reb','ast','3pm','blk','stl','pra'
                         d1 = datetime.strptime(prior[-1]['date'], '%Y-%m-%d')
                         d2 = datetime.strptime(current['date'], '%Y-%m-%d')
                         rest_days = (d2 - d1).days - 1
-                    except: rest_days = 1
+                    except Exception: rest_days = 1
                 else:
                     rest_days = 1
                 is_b2b = rest_days == 0
@@ -760,7 +765,7 @@ def main():
 
     # Top 50 by win rate
     print(f"\n{'='*90}")
-    print(f"TOP 50 BY PARLAY CASH RATE")
+    print("TOP 50 BY PARLAY CASH RATE")
     print(f"{'='*90}")
     print(f"{'#':>3} {'Strategy':<50} {'W/L':>10} {'Rate':>7} {'LegHR':>7} {'MaxStr':>7} {'5+':>4} {'10+':>4}")
     for i, r in enumerate(results[:50]):
@@ -769,7 +774,7 @@ def main():
     # Top 20 by max streak
     results_by_streak = sorted(results, key=lambda r: r['max_streak'], reverse=True)
     print(f"\n{'='*90}")
-    print(f"TOP 20 BY MAX WIN STREAK")
+    print("TOP 20 BY MAX WIN STREAK")
     print(f"{'='*90}")
     print(f"{'#':>3} {'Strategy':<50} {'W/L':>10} {'Rate':>7} {'LegHR':>7} {'MaxStr':>7} {'5+':>4} {'10+':>4}")
     for i, r in enumerate(results_by_streak[:20]):
@@ -778,7 +783,7 @@ def main():
     # Top 20 by number of 5+ streaks
     results_by_s5 = sorted(results, key=lambda r: (r['streaks_5plus'], r['rate']), reverse=True)
     print(f"\n{'='*90}")
-    print(f"TOP 20 BY COUNT OF 5+ WIN STREAKS")
+    print("TOP 20 BY COUNT OF 5+ WIN STREAKS")
     print(f"{'='*90}")
     print(f"{'#':>3} {'Strategy':<50} {'W/L':>10} {'Rate':>7} {'LegHR':>7} {'MaxStr':>7} {'5+':>4} {'10+':>4}")
     for i, r in enumerate(results_by_s5[:20]):

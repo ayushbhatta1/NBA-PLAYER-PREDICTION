@@ -862,18 +862,18 @@ def print_best_config(all_tops):
     p = best["params"]
 
     print(f"\n{'='*80}")
-    print(f"  OPTIMAL CONFIGURATION")
+    print("  OPTIMAL CONFIGURATION")
     print(f"{'='*80}")
     print(f"\n  Cash Rate:   {best['cash_rate']:.1f}%")
     print(f"  Leg HR:      {best['leg_rate']:.1f}%")
     print(f"  Parlays:     {best['total_parlays']} built, {best['cashed']} cashed")
     print(f"  Empty Days:  {best['empty']}")
-    print(f"\n  Parameters:")
+    print("\n  Parameters:")
     for k, v in sorted(p.items()):
         print(f"    {k:<20} = {v}")
 
     # Per-date breakdown
-    print(f"\n  Per-Date:")
+    print("\n  Per-Date:")
     for date in sorted(best["per_date"].keys()):
         d = best["per_date"][date]
         if d["legs"] == 0:

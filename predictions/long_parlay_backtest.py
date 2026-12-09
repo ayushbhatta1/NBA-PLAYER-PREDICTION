@@ -18,7 +18,10 @@ NEW APPROACHES:
 7. DYNAMIC LEG COUNT: Some days 5 legs, some days 3, adapt to conditions
 """
 
-import csv, json, sys, os
+import csv
+import json
+import sys
+import os
 from collections import defaultdict
 from datetime import datetime, timedelta
 import random
@@ -34,7 +37,7 @@ def pm(s):
     try:
         if ':' in str(s): p = str(s).split(':'); return float(p[0]) + float(p[1])/60
         return float(s)
-    except: return 0
+    except Exception: return 0
 
 
 def load_sgo_games():
@@ -172,7 +175,7 @@ def compute_all_props(player_games, inflation=4):
                     d1 = datetime.strptime(prior[-1]['date'], '%Y-%m-%d')
                     d2 = datetime.strptime(cur['date'], '%Y-%m-%d')
                     rest = (d2-d1).days - 1
-                except: rest = 1
+                except Exception: rest = 1
 
                 # Mins trend
                 m10 = [g['mins'] for g in l10]

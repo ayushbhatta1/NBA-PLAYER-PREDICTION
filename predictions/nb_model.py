@@ -215,7 +215,7 @@ def train_and_evaluate(use_historical=True):
     """Train Naive Bayes on all data, run walk-forward CV, save."""
     print("=" * 60)
     print(f"  Naive Bayes — Training {'(+historical)' if use_historical else '(graded only)'}")
-    print(f"  GaussianNB, var_smoothing=1e-9")
+    print("  GaussianNB, var_smoothing=1e-9")
     print("=" * 60)
 
     if use_historical:
@@ -370,7 +370,7 @@ def main():
 
     elif command == 'eval':
         print("=" * 60)
-        print(f"  Naive Bayes — Evaluation Only")
+        print("  Naive Bayes — Evaluation Only")
         print("=" * 60)
 
         if use_historical:

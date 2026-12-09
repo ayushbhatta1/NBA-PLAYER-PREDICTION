@@ -819,7 +819,7 @@ def _run_test():
     # Test game officials
     if _GAMES_CACHE:
         sample_ids = list(_GAMES_CACHE.keys())[-3:]
-        print(f"\n  Sample game officials:")
+        print("\n  Sample game officials:")
         for gid in sample_ids:
             officials = get_game_officials(gid)
             print(f"    Game {gid}: {officials}")
@@ -827,7 +827,7 @@ def _run_test():
     # Test cyclical features
     from datetime import date
     cyc = add_cyclical_features({}, "2026-03-23")
-    print(f"\n  Cyclical features for 2026-03-23:")
+    print("\n  Cyclical features for 2026-03-23:")
     for k, v in sorted(cyc.items()):
         print(f"    {k}: {v:.4f}")
 

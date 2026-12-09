@@ -1114,12 +1114,12 @@ def nexus_parlay_pipeline(results, GAMES, historical_dir=None):
     start = time.time()
 
     print(f"\n{'='*60}")
-    print(f"  NEXUS-MICRO v2 PARLAY BUILDER")
+    print("  NEXUS-MICRO v2 PARLAY BUILDER")
     print(f"{'='*60}")
     print(f"  Input: {len(results)} prop lines")
 
     # ── PHASE 1: HARD SCREENER ──
-    print(f"\n  PHASE 1: Hard Screener (v2: S/A/B + floor check)")
+    print("\n  PHASE 1: Hard Screener (v2: S/A/B + floor check)")
     passed, rejected, was_relaxed = gate1(results)
     if was_relaxed:
         print(f"    Gate 1 RELAXED: only {len(passed)} picks at strict, relaxed to pass")
@@ -1137,7 +1137,7 @@ def nexus_parlay_pipeline(results, GAMES, historical_dir=None):
         return {'_rejection_log': {'screened_out': len(rejected), 'reason': 'insufficient picks after screening'}}
 
     # ── PHASE 2: PROFILE SCORER ──
-    print(f"\n  PHASE 2: Profile Scorer (v2: L5>L10, floor safety, combo penalty)")
+    print("\n  PHASE 2: Profile Scorer (v2: L5>L10, floor safety, combo penalty)")
     for pick in passed:
         pick['nexus_score'] = profile_score(pick)
 
@@ -1150,7 +1150,7 @@ def nexus_parlay_pipeline(results, GAMES, historical_dir=None):
         return {'_rejection_log': {'screened_out': len(rejected), 'reason': gate2_msg}}
 
     # Print scored picks
-    print(f"\n    SCORED PICKS (top 15):")
+    print("\n    SCORED PICKS (top 15):")
     for p in passed[:15]:
         season_margin = p.get('season_avg', 0) - p.get('line', 0)
         if p.get('direction') == 'UNDER':
@@ -1164,7 +1164,7 @@ def nexus_parlay_pipeline(results, GAMES, historical_dir=None):
               f"margin={season_margin:+.1f}  mins={p.get('mins_30plus_pct',0):.0f}%{extra}")
 
     # ── PHASE 3: CORRELATION ANALYZER ──
-    print(f"\n  PHASE 3: Correlation Analyzer (v2: usage conflicts)")
+    print("\n  PHASE 3: Correlation Analyzer (v2: usage conflicts)")
     conflicts, flags = analyze_correlations(passed, GAMES)
 
     conflict_count = len([v for v in conflicts.values() if v == 'CONFLICT_HIGH'])
@@ -1173,7 +1173,7 @@ def nexus_parlay_pipeline(results, GAMES, historical_dir=None):
         print(f"    FLAG: {f['type']} — {f['detail']}")
 
     # ── PHASE 4: PARLAY ARCHITECT ──
-    print(f"\n  PHASE 4: Parlay Architect (v2: diversification rules)")
+    print("\n  PHASE 4: Parlay Architect (v2: diversification rules)")
     parlays = build_nexus_parlays(passed, conflicts, flags)
 
     viable_parlays, rejected_parlays = gate4(parlays)
@@ -1182,18 +1182,18 @@ def nexus_parlay_pipeline(results, GAMES, historical_dir=None):
         print(f"    REJECTED: {name} (confidence={p.get('confidence', 0)})")
 
     if not viable_parlays:
-        print(f"\n  ABORT: No parlays passed Gate 4 (confidence >= 50)")
+        print("\n  ABORT: No parlays passed Gate 4 (confidence >= 50)")
         return {'_rejection_log': {'screened_out': len(rejected), 'reason': 'no parlays passed confidence gate'}}
 
     # ── PHASE 5: HISTORICAL PATTERN MATCHER ──
-    print(f"\n  PHASE 5: Historical Pattern Matcher")
+    print("\n  PHASE 5: Historical Pattern Matcher")
     viable_parlays = match_historical_patterns(viable_parlays, historical_dir)
     for name, parlay in viable_parlays.items():
         ratings = [leg.get('historical_rating', '?') for leg in parlay.get('legs', [])]
         print(f"    {name}: {ratings}")
 
     # ── PHASE 6: REALITY CHECKER ──
-    print(f"\n  PHASE 6: Reality Checker v2 (9 tests, max 3 retries)")
+    print("\n  PHASE 6: Reality Checker v2 (9 tests, max 3 retries)")
     approved = {}
     for name, parlay in viable_parlays.items():
         print(f"\n    Checking {name}...")
@@ -1207,14 +1207,14 @@ def nexus_parlay_pipeline(results, GAMES, historical_dir=None):
             print(f"    {name}: REJECTED after 3 attempts")
 
     if not approved:
-        print(f"\n  ABORT: No parlays survived Reality Checker")
+        print("\n  ABORT: No parlays survived Reality Checker")
         return {'_rejection_log': {
             'screened_out': len(rejected),
             'reason': 'all parlays rejected by Reality Checker',
         }}
 
     # ── PHASE 7: FINALIZER ──
-    print(f"\n  PHASE 7: Finalizer")
+    print("\n  PHASE 7: Finalizer")
     final = finalize_parlays(approved, rejected)
 
     elapsed = time.time() - start
@@ -1464,7 +1464,7 @@ def _v3_evaluate_leg(pick, idx):
         score += 4
     elif (streak == 'HOT' and direction == 'UNDER') or (streak == 'COLD' and direction == 'OVER'):
         score -= 6
-        verdict['reasons_against'].append(f"Streak contradicts direction")
+        verdict['reasons_against'].append("Streak contradicts direction")
 
     # Combo penalty
     if stat in COMBO_STATS:
@@ -2440,16 +2440,16 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
     start = time.time()
 
     print(f"\n{'='*65}")
-    print(f"  NEXUS v3 — 50-AGENT PARLAY BUILDER")
+    print("  NEXUS v3 — 50-AGENT PARLAY BUILDER")
     print(f"{'='*65}")
     print(f"  Input: {len(results)} prop lines")
-    print(f"  Architecture: 15 Evaluators -> 10 Constructors -> 15 Devils -> 10 Judges")
+    print("  Architecture: 15 Evaluators -> 10 Constructors -> 15 Devils -> 10 Judges")
 
     # ── PHASE 1: DUAL HARD SCREEN ──
-    print(f"\n  PHASE 1: Dual Hard Screen")
+    print("\n  PHASE 1: Dual Hard Screen")
     safe_passed, safe_rejected, was_relaxed = gate1(results)
     if was_relaxed:
-        print(f"    Safe pool RELAXED: strict screen too tight")
+        print("    Safe pool RELAXED: strict screen too tight")
     print(f"    Safe pool: {len(safe_passed)} passed | {len(safe_rejected)} rejected")
 
     agg_passed, agg_rejected = hard_screen_8leg(results)
@@ -2464,7 +2464,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
         }
 
     # ── PHASE 2: PROFILE SCORING ──
-    print(f"\n  PHASE 2: Profile Scoring")
+    print("\n  PHASE 2: Profile Scoring")
     all_picks = list({id(p): p for p in safe_passed + agg_passed}.values())
     for pick in all_picks:
         if 'nexus_score' not in pick or pick['nexus_score'] == 0:
@@ -2484,7 +2484,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
         }
 
     # Print top candidates
-    print(f"\n    TOP CANDIDATES (safe pool):")
+    print("\n    TOP CANDIDATES (safe pool):")
     for p in safe_passed[:12]:
         margin = (p.get('season_avg', 0) - p.get('line', 0)) if p.get('direction') == 'OVER' else (p.get('line', 0) - p.get('season_avg', 0))
         print(f"    [{p.get('nexus_score',0):5.1f}] {p.get('player','?'):22s} {p.get('stat','?').upper():4s} "
@@ -2492,7 +2492,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
               f"L10={p.get('l10_hit_rate',0):3.0f}% L5={p.get('l5_hit_rate',0):3.0f}%  margin={margin:+.1f}")
 
     # ── TIER 1: EVALUATOR AGENTS (15) ──
-    print(f"\n  TIER 1: Evaluator Agents (15)")
+    print("\n  TIER 1: Evaluator Agents (15)")
     eval_candidates = safe_passed[:15]
     verdicts = {}
     workers = min(15, (os.cpu_count() or 4) + 4)
@@ -2543,7 +2543,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
         }
 
     # ── TIER 2: CONSTRUCTOR AGENTS (10) ──
-    print(f"\n  TIER 2: Constructor Agents (10)")
+    print("\n  TIER 2: Constructor Agents (10)")
     proposals = []
     workers = min(10, (os.cpu_count() or 4) + 4)
 
@@ -2565,7 +2565,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
                 print(f"    Constructor {name} error: {e}")
 
     if not proposals:
-        print(f"\n  ABORT: No constructors produced proposals")
+        print("\n  ABORT: No constructors produced proposals")
         return {
             'nexus_v3_safe_3leg': None,
             'nexus_v3_aggressive_8leg': None,
@@ -2573,7 +2573,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
         }
 
     # ── TIER 3: DEVIL'S ADVOCATE AGENTS (15) ──
-    print(f"\n  TIER 3: Devil's Advocate Agents (15)")
+    print("\n  TIER 3: Devil's Advocate Agents (15)")
     devil_results = {}
     workers = min(15, (os.cpu_count() or 4) + 4)
 
@@ -2598,7 +2598,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
                 print(f"    Devil {name} error: {e}")
 
     # ── TIER 4: JUDGE AGENTS (10) ──
-    print(f"\n  TIER 4: Judge Agents (10)")
+    print("\n  TIER 4: Judge Agents (10)")
 
     # Judge functions for safe (3-leg)
     safe_judges = [
@@ -2657,19 +2657,19 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
                 print(f"    Judge {judge_name} error: {e}")
 
     # ── BORDA COUNT CONSENSUS ──
-    print(f"\n  CONSENSUS: Borda Count Aggregation")
+    print("\n  CONSENSUS: Borda Count Aggregation")
     safe_ranking = borda_count_consensus(safe_judge_results)
     agg_ranking = borda_count_consensus(agg_judge_results)
 
-    print(f"    SAFE 3-leg ranking:")
+    print("    SAFE 3-leg ranking:")
     for name, rank_sum in safe_ranking:
         print(f"      {name:20s} rank_sum={rank_sum:.0f}")
-    print(f"    AGGRESSIVE 8-leg ranking:")
+    print("    AGGRESSIVE 8-leg ranking:")
     for name, rank_sum in agg_ranking:
         print(f"      {name:20s} rank_sum={rank_sum:.0f}")
 
     # ── BUILD WINNING PARLAYS ──
-    print(f"\n  BUILDING FINAL PARLAYS")
+    print("\n  BUILDING FINAL PARLAYS")
 
     # Find winning proposals
     def _find_proposal(name, proposals):
@@ -2754,7 +2754,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
 
     # ── HISTORICAL PATTERNS ──
     if safe_parlay or agg_parlay:
-        print(f"\n  HISTORICAL PATTERN MATCHING")
+        print("\n  HISTORICAL PATTERN MATCHING")
         temp_parlays = {}
         if safe_parlay:
             temp_parlays['nexus_v3_safe_3leg'] = safe_parlay
@@ -2767,7 +2767,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
             agg_parlay = temp_parlays.get('nexus_v3_aggressive_8leg', agg_parlay)
 
     # ── SHADOW PARLAYS (20 strategies for backtesting) ──
-    print(f"\n  SHADOW PARLAYS: Collecting 20 strategy proposals")
+    print("\n  SHADOW PARLAYS: Collecting 20 strategy proposals")
     shadow_parlays = []
 
     # Strategies 1-10: pull safe_3leg from existing constructor proposals
@@ -2838,7 +2838,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
     print(f"    Collected {len(shadow_parlays)} shadow parlays ({built} built, {len(shadow_parlays) - built} no_build)")
 
     # ── FINALIZE ──
-    print(f"\n  FINALIZING")
+    print("\n  FINALIZING")
     output_parlays = {}
     if safe_parlay:
         output_parlays['nexus_v3_safe_3leg'] = safe_parlay
@@ -2853,7 +2853,7 @@ def nexus_v3_pipeline(results, GAMES, historical_dir=None):
     elapsed = time.time() - start
     print(f"\n{'='*65}")
     print(f"  NEXUS v3 COMPLETE — {len(output_parlays)} parlays + {len(shadow_parlays)} shadows in {elapsed:.1f}s")
-    print(f"  Agents deployed: 15 evaluators + 10 constructors + 15 devils + 10 judges = 50")
+    print("  Agents deployed: 15 evaluators + 10 constructors + 15 devils + 10 judges = 50")
     print(f"{'='*65}")
 
     # Print final parlays
@@ -3529,13 +3529,13 @@ def nexus_v4_pipeline(results, GAMES, historical_dir=None):
     start = time.time()
 
     print(f"\n{'='*65}")
-    print(f"  NEXUS v4 — 27-AGENT PARLAY BUILDER (Guaranteed Output)")
+    print("  NEXUS v4 — 27-AGENT PARLAY BUILDER (Guaranteed Output)")
     print(f"{'='*65}")
     print(f"  Input: {len(results)} prop lines")
-    print(f"  Architecture: 3 Scouts + 4 Evaluators + 11 Constructors + 15 Devils + 5 Judges")
+    print("  Architecture: 3 Scouts + 4 Evaluators + 11 Constructors + 15 Devils + 5 Judges")
 
     # ── PHASE 1: SOFT SCREEN (replaces binary hard screen) ──
-    print(f"\n  PHASE 1: Soft Screen (CORE/FLEX/REACH/KILL)")
+    print("\n  PHASE 1: Soft Screen (CORE/FLEX/REACH/KILL)")
     safe_passed, safe_killed = soft_screen(results)
     agg_passed, agg_killed = soft_screen_aggressive(results)
 
@@ -3551,7 +3551,7 @@ def nexus_v4_pipeline(results, GAMES, historical_dir=None):
             print(f"    KILLED: {r.get('player','?'):20s} {r.get('stat','?').upper():4s} — {reason}")
 
     # ── PHASE 2: SCOUT AGENTS (3) ──
-    print(f"\n  PHASE 2: Scout Agents (3) — enriching data")
+    print("\n  PHASE 2: Scout Agents (3) — enriching data")
     all_picks = list({id(p): p for p in safe_passed + agg_passed}.values())
     all_picks = scout_efficiency(all_picks)
     all_picks = scout_venue(all_picks, GAMES)
@@ -3559,7 +3559,7 @@ def nexus_v4_pipeline(results, GAMES, historical_dir=None):
     print(f"    Enriched {len(all_picks)} picks with efficiency, venue, context data")
 
     # ── PHASE 3: PROFILE SCORING (with screen_multiplier applied) ──
-    print(f"\n  PHASE 3: Profile Scoring (screen_multiplier applied)")
+    print("\n  PHASE 3: Profile Scoring (screen_multiplier applied)")
     for pick in all_picks:
         base_score = profile_score(pick)
         multiplier = pick.get('screen_multiplier', 1.0)
@@ -3569,7 +3569,7 @@ def nexus_v4_pipeline(results, GAMES, historical_dir=None):
     agg_passed.sort(key=lambda x: x.get('nexus_score', 0), reverse=True)
 
     # Print top candidates
-    print(f"\n    TOP CANDIDATES (safe pool):")
+    print("\n    TOP CANDIDATES (safe pool):")
     for p in safe_passed[:12]:
         margin = (p.get('season_avg', 0) - p.get('line', 0)) if p.get('direction') == 'OVER' else (p.get('line', 0) - p.get('season_avg', 0))
         tier_tag = p.get('screen_tier', '?')
@@ -3579,7 +3579,7 @@ def nexus_v4_pipeline(results, GAMES, historical_dir=None):
               f"margin={margin:+.1f}  [{tier_tag}]")
 
     # ── PHASE 4: EVALUATOR AGENTS (4 competing) ──
-    print(f"\n  PHASE 4: Evaluator Agents (4 competing philosophies)")
+    print("\n  PHASE 4: Evaluator Agents (4 competing philosophies)")
     eval_results = {}
     for pick in safe_passed:
         key = (pick.get('player', ''), pick.get('stat', ''))
@@ -3631,13 +3631,13 @@ def nexus_v4_pipeline(results, GAMES, historical_dir=None):
         elapsed = time.time() - start
         print(f"\n{'='*65}")
         print(f"  NEXUS v4 COMPLETE (full pipeline) — {elapsed:.1f}s")
-        print(f"  Agents: 3 scouts + 4 evaluators + 11 constructors + 15 devils + 5 judges = 27")
+        print("  Agents: 3 scouts + 4 evaluators + 11 constructors + 15 devils + 5 judges = 27")
         print(f"{'='*65}")
         _v4_print_output(output)
         return output
 
     # ── ATTEMPT 2: Relaxed v4 — drop evaluator gating, drop devils, widen screen ──
-    print(f"\n  FALLBACK 1: Relaxed v4 (no evaluator gate, no devils)")
+    print("\n  FALLBACK 1: Relaxed v4 (no evaluator gate, no devils)")
     relaxed_pool = safe_passed  # all soft-screened picks, no evaluator filter
     if len(relaxed_pool) < 3:
         # Re-screen with even wider tolerance (allow 3 soft fails)
@@ -3671,7 +3671,7 @@ def nexus_v4_pipeline(results, GAMES, historical_dir=None):
         return output
 
     # ── ATTEMPT 3: Survival build — top 3 by raw profile_score ──
-    print(f"\n  FALLBACK 2: Survival build (top 3 by profile_score)")
+    print("\n  FALLBACK 2: Survival build (top 3 by profile_score)")
     survival_pool = []
     for r in results:
         if 'error' in r or r.get('tier') == 'SKIP':
@@ -3737,7 +3737,7 @@ def _v4_build_parlays(safe_pool, agg_pool, GAMES, historical_dir, all_killed, me
         return None
 
     # ── CONSTRUCTORS (11) ──
-    print(f"\n  TIER 2: Constructor Agents (11)")
+    print("\n  TIER 2: Constructor Agents (11)")
     proposals = []
     workers = min(11, (os.cpu_count() or 4) + 4)
 
@@ -3764,7 +3764,7 @@ def _v4_build_parlays(safe_pool, agg_pool, GAMES, historical_dir, all_killed, me
         return None
 
     # ── DEVILS (15) ──
-    print(f"\n  TIER 3: Devil's Advocate Agents (15)")
+    print("\n  TIER 3: Devil's Advocate Agents (15)")
     devil_results = {}
     workers = min(15, (os.cpu_count() or 4) + 4)
 
@@ -3788,7 +3788,7 @@ def _v4_build_parlays(safe_pool, agg_pool, GAMES, historical_dir, all_killed, me
                 print(f"    Devil {name} error: {e}")
 
     # ── JUDGES (5 merged) ──
-    print(f"\n  TIER 4: Judge Agents (5)")
+    print("\n  TIER 4: Judge Agents (5)")
     safe_judge_results = {}
     agg_judge_results = {}
     workers = min(10, (os.cpu_count() or 4) + 4)
@@ -3817,7 +3817,7 @@ def _v4_build_parlays(safe_pool, agg_pool, GAMES, historical_dir, all_killed, me
                 print(f"    Judge {judge_name} error: {e}")
 
     # ── BORDA COUNT CONSENSUS ──
-    print(f"\n  CONSENSUS: Borda Count")
+    print("\n  CONSENSUS: Borda Count")
     safe_ranking = borda_count_consensus(safe_judge_results)
     agg_ranking = borda_count_consensus(agg_judge_results)
 

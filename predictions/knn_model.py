@@ -464,7 +464,7 @@ def main():
 
     elif command == 'eval':
         print("=" * 60)
-        print(f"  KNN Classifier — Evaluation Only")
+        print("  KNN Classifier — Evaluation Only")
         print("=" * 60)
 
         if use_historical:

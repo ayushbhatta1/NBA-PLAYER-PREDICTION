@@ -44,8 +44,8 @@ def check_game_availability(game_date, GAMES, fetcher=None):
     try:
         schedule = fetcher.get_todays_schedule()
         if not schedule:
-            print(f"  [PREGAME] WARNING: No games found on schedule for today")
-            print(f"  [PREGAME] Falling back to GAMES dict (no schedule validation)")
+            print("  [PREGAME] WARNING: No games found on schedule for today")
+            print("  [PREGAME] Falling back to GAMES dict (no schedule validation)")
             return set(GAMES.keys()), set()
 
         # Build set of scheduled matchups from NBA API
@@ -96,7 +96,7 @@ def check_game_availability(game_date, GAMES, fetcher=None):
 
     except Exception as e:
         print(f"  [PREGAME] Schedule check failed: {e}")
-        print(f"  [PREGAME] Falling back to GAMES dict (no schedule validation)")
+        print("  [PREGAME] Falling back to GAMES dict (no schedule validation)")
         return set(GAMES.keys()), set()
 
     return scheduled_games, postponed_games
@@ -190,7 +190,7 @@ def run_pregame_check(results, GAMES, game_date=None, fetcher=None):
         pregame_report: Dict with details of what was filtered
     """
     print(f"\n{'='*60}")
-    print(f"  PRE-GAME AVAILABILITY CHECK")
+    print("  PRE-GAME AVAILABILITY CHECK")
     print(f"{'='*60}")
 
     report = {
@@ -201,7 +201,7 @@ def run_pregame_check(results, GAMES, game_date=None, fetcher=None):
     }
 
     # Step 1: Check game schedule (postponed games)
-    print(f"\n  Step 1: Checking game schedule...")
+    print("\n  Step 1: Checking game schedule...")
     scheduled, postponed = check_game_availability(game_date, GAMES, fetcher)
     print(f"    Scheduled: {len(scheduled)} games | Postponed: {len(postponed)} games")
 
@@ -218,7 +218,7 @@ def run_pregame_check(results, GAMES, game_date=None, fetcher=None):
         print(f"    Removed {len(postponed_removed)} lines from postponed games")
 
     # Step 2: Check player availability (OUT/injured)
-    print(f"\n  Step 2: Checking player availability...")
+    print("\n  Step 2: Checking player availability...")
     results, out_removed = check_player_availability(results, GAMES)
     for r, reason in out_removed:
         report['players_removed'].append({

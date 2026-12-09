@@ -226,7 +226,7 @@ def main():
 
     # ═══ SUMMARY ═══
     print(f"\n{'='*70}")
-    print(f"  BACKTEST SUMMARY")
+    print("  BACKTEST SUMMARY")
     print(f"{'='*70}")
     print(f"\n  {'Strategy':<20s} {'W':>3s} {'L':>3s} {'Skip':>5s} {'DNP':>4s} {'Cash%':>7s} {'EV':>7s} {'Leg HR':>8s}")
     print(f"  {'-'*60}")
@@ -241,7 +241,7 @@ def main():
 
     # ═══ PLAY/SKIP ANALYSIS ═══
     print(f"\n{'='*70}")
-    print(f"  PLAY/SKIP DAY CLASSIFIER (sim_3leg)")
+    print("  PLAY/SKIP DAY CLASSIFIER (sim_3leg)")
     print(f"{'='*70}")
     ps = play_skip_results
     if ps['play'] > 0:
@@ -268,7 +268,7 @@ def main():
 
     # ═══ TRIPLE-SAFE SIMULATION ═══
     print(f"\n{'='*70}")
-    print(f"  TRIPLE-SAFE SIMULATION")
+    print("  TRIPLE-SAFE SIMULATION")
     print(f"{'='*70}")
 
     triple_at_least_1 = 0
@@ -319,7 +319,7 @@ def main():
         rate = triple_at_least_1 / triple_total * 100
         print(f"\n  Triple-SAFE at-least-1 rate: {triple_at_least_1}/{triple_total} = {rate:.1f}%")
 
-    print(f"\n  Done.")
+    print("\n  Done.")
 
 
 if __name__ == '__main__':

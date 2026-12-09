@@ -343,7 +343,7 @@ def build_coach_profiles(season='2025-26'):
     # Print summary
     if profiles:
         sorted_depth = sorted(profiles.items(), key=lambda x: x[1]['rotation_depth'], reverse=True)
-        print(f"\n  Deepest rotations:")
+        print("\n  Deepest rotations:")
         for team, p in sorted_depth[:5]:
             print(f"    {team} ({p['coach']}): {p['rotation_depth']} players 15+ min, "
                   f"star share {p['star_minutes_share']:.1%}, "
@@ -351,7 +351,7 @@ def build_coach_profiles(season='2025-26'):
                   f"pace {p['pace_tendency']}")
 
         sorted_star = sorted(profiles.items(), key=lambda x: x[1]['star_minutes_share'], reverse=True)
-        print(f"\n  Highest star concentration:")
+        print("\n  Highest star concentration:")
         for team, p in sorted_star[:5]:
             print(f"    {team} ({p['coach']}): star share {p['star_minutes_share']:.1%}, "
                   f"depth {p['rotation_depth']}")
@@ -613,7 +613,7 @@ if __name__ == '__main__':
             'is_home': False if team != 'BOS' else True,
         }
         enrich_with_coach_features([mock_pick])
-        print(f"\n  Enriched mock pick:")
+        print("\n  Enriched mock pick:")
         for k in ['coach_rotation_depth', 'coach_star_minutes_share',
                    'coach_blowout_bench_rate', 'coach_pace_tendency',
                    'opp_coach_pace_tendency']:

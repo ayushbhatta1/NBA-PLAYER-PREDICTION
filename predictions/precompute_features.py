@@ -164,7 +164,7 @@ def reconstruct_props_from_csv(chunk_size=50000):
                         d1 = datetime.strptime(date, '%Y-%m-%d')
                         d2 = datetime.strptime(prev_date, '%Y-%m-%d')
                         is_b2b = (d1 - d2).days <= 1
-                    except:
+                    except Exception:
                         is_b2b = False
                 else:
                     is_b2b = False
@@ -392,7 +392,7 @@ def load_cache():
 def show_info():
     """Show cache info."""
     if not os.path.exists(CACHE_PATH):
-        print(f"No cache found. Run: python3 predictions/precompute_features.py")
+        print("No cache found. Run: python3 predictions/precompute_features.py")
         return
 
     data = np.load(CACHE_PATH, allow_pickle=True)
@@ -403,7 +403,7 @@ def show_info():
     features = data['feature_names']
 
     print(f"{'=' * 60}")
-    print(f"  ALL FEATURES CACHE")
+    print("  ALL FEATURES CACHE")
     print(f"{'=' * 60}")
     print(f"  File: {CACHE_PATH}")
     print(f"  Size: {os.path.getsize(CACHE_PATH) / 1e6:.0f} MB")
@@ -412,7 +412,7 @@ def show_info():
     print(f"  Hit rate: {y.mean():.1%}")
     print(f"  Date range: {dates.min()} to {dates.max()}")
     print(f"  NaN rate: {np.isnan(X).mean():.1%}")
-    print(f"\n  By source:")
+    print("\n  By source:")
     for src in sorted(set(sources)):
         mask = sources == src
         print(f"    {src:15s}: {mask.sum():>10,}  HR={y[mask].mean():.1%}")

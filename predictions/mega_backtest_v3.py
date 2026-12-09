@@ -19,7 +19,10 @@ New ideas to test:
   - Dynamic: skip if recent streak is cold (our own streak)
 """
 
-import csv, json, sys, os
+import csv
+import json
+import sys
+import os
 from collections import defaultdict
 from datetime import datetime
 
@@ -33,7 +36,7 @@ def parse_minutes(s):
     try:
         if ':' in str(s): p = str(s).split(':'); return float(p[0]) + float(p[1])/60
         return float(s)
-    except: return 0
+    except Exception: return 0
 
 def load_and_compute():
     print("Loading...", file=sys.stderr)
@@ -111,7 +114,7 @@ def load_and_compute():
                     d1 = datetime.strptime(prior[-1]['date'], '%Y-%m-%d')
                     d2 = datetime.strptime(cur['date'], '%Y-%m-%d')
                     rest = (d2-d1).days - 1
-                except: rest = 1
+                except Exception: rest = 1
 
                 props.append({
                     'date': cur['date'], 'name': cur['name'], 'stat': stat,
@@ -442,7 +445,7 @@ def main():
     # Best by streak
     by_s = sorted(results, key=lambda r: (r['max_streak'], r['rate']), reverse=True)
     print(f"\n{'='*105}")
-    print(f"TOP 30 BY MAX STREAK")
+    print("TOP 30 BY MAX STREAK")
     print(f"{'='*105}")
     print(f"{'#':>3} {'Strategy':<48} {'W/L':>12} {'Rate':>7} {'LegHR':>7} {'MaxStr':>7} {'5+':>4} {'10+':>4} {'Skip':>5}")
     for i, r in enumerate(by_s[:30]):
@@ -453,7 +456,7 @@ def main():
     if hr_10:
         hr_10.sort(key=lambda r: r['rate'], reverse=True)
         print(f"\n{'='*105}")
-        print(f"STRATEGIES WITH 10+ DAY STREAKS (sorted by rate)")
+        print("STRATEGIES WITH 10+ DAY STREAKS (sorted by rate)")
         print(f"{'='*105}")
         print(f"{'#':>3} {'Strategy':<48} {'W/L':>12} {'Rate':>7} {'LegHR':>7} {'MaxStr':>7} {'5+':>4} {'10+':>4} {'Skip':>5}")
         for i, r in enumerate(hr_10[:30]):

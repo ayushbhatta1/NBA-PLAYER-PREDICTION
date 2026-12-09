@@ -106,32 +106,32 @@ def load_player_games(min_date='2015-01-01', max_date='2026-12-31'):
             if 'reboundsTotal' not in row or not row.get('reboundsTotal'):
                 try:
                     game['reb'] = float(row.get('reboundsDefensive', 0) or 0) + float(row.get('reboundsOffensive', 0) or 0)
-                except:
+                except Exception:
                     pass
 
             # Plus/minus
             try:
                 game['plus_minus'] = float(row.get('plusMinus', 0) or 0)
-            except:
+            except Exception:
                 game['plus_minus'] = 0.0
 
             # Personal fouls
             try:
                 game['pf'] = float(row.get('foulsPersonal', 0) or 0)
-            except:
+            except Exception:
                 game['pf'] = 0.0
 
             # Turnovers
             try:
                 game['tov'] = float(row.get('turnovers', 0) or 0)
-            except:
+            except Exception:
                 game['tov'] = 0.0
 
             # FGA for usage approximation
             try:
                 game['fga'] = float(row.get('fieldGoalsAttempted', 0) or 0)
                 game['fta'] = float(row.get('freeThrowsAttempted', 0) or 0)
-            except:
+            except Exception:
                 game['fga'] = 0
                 game['fta'] = 0
 
@@ -284,7 +284,7 @@ def compute_features(games, idx, stat, line):
         target_dt = datetime.strptime(target_date, '%Y-%m-%d')
         week_ago = (target_dt - timedelta(days=7)).strftime('%Y-%m-%d')
         games_in_7 = sum(1 for g in prior if g['date'] >= week_ago)
-    except:
+    except Exception:
         games_in_7 = 0
 
     # B2B detection
@@ -294,7 +294,7 @@ def compute_features(games, idx, stat, line):
             last_dt = datetime.strptime(last_date, '%Y-%m-%d')
             days_rest = (target_dt - last_dt).days - 1
             is_b2b = days_rest == 0
-        except:
+        except Exception:
             days_rest = 1
             is_b2b = False
     else:
@@ -730,7 +730,7 @@ def validate_no_leakage(players):
 
     # Verify actual is games[idx], not used in features
     if features['actual'] != actual:
-        print(f"  FAIL: actual mismatch")
+        print("  FAIL: actual mismatch")
         return False
 
     # Verify l10_values doesn't contain the actual value from game idx
@@ -739,13 +739,13 @@ def validate_no_leakage(players):
         # The L10 should be games[10:20], not including game 20
         l10_from_prior = [g[stat] for g in games[10:20]]
         if features['l10_values'] != l10_from_prior:
-            print(f"  LEAK DETECTED: l10_values includes future data")
+            print("  LEAK DETECTED: l10_values includes future data")
             return False
 
     print(f"  L10 avg: {features['l10_avg']} (from games 10-19)")
     print(f"  Actual (game 20): {actual}")
     print(f"  Hit: {features['hit']}")
-    print(f"  PASSED: No leakage detected")
+    print("  PASSED: No leakage detected")
     return True
 
 
@@ -819,7 +819,7 @@ def main():
 
     # Comparison
     print(f"\n{'='*70}")
-    print(f"  RESULTS COMPARISON")
+    print("  RESULTS COMPARISON")
     print(f"{'='*70}")
     print(f"\n  {'Strategy':<25} {'Cash%':>7} {'Leg%':>7} {'Parlays':>8} {'Cashed':>8} {'Empty':>6}")
     print(f"  {'-'*25} {'-'*7} {'-'*7} {'-'*8} {'-'*8} {'-'*6}")
@@ -832,12 +832,12 @@ def main():
     if ranked:
         winner_name, winner_r = ranked[0]
         print(f"\n  WINNER: {winner_name}")
-        print(f"\n  By Stat:")
+        print("\n  By Stat:")
         for stat, counts in sorted(winner_r['by_stat'].items(), key=lambda x: x[1]['total'], reverse=True):
             rate = counts['hit'] / counts['total'] * 100 if counts['total'] > 0 else 0
             print(f"    {stat:>6}: {counts['hit']}/{counts['total']} ({rate:.1f}%)")
 
-        print(f"\n  By Month:")
+        print("\n  By Month:")
         for month, counts in sorted(winner_r['by_month'].items()):
             cash_r = counts['cashed'] / counts['parlays'] * 100 if counts['parlays'] > 0 else 0
             leg_r = counts['hits'] / counts['legs'] * 100 if counts['legs'] > 0 else 0

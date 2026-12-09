@@ -3,7 +3,11 @@
 Simulate 1M 3-leg UNDER parlays from graded data.
 Profile winners vs losers to find what actually matters.
 """
-import json, glob, os, sys, random
+import json
+import glob
+import os
+import sys
+import random
 import numpy as np
 from collections import Counter, defaultdict
 
@@ -36,7 +40,7 @@ for d in sorted(glob.glob(os.path.join(PREDICTIONS_DIR, '2026-03-*'))):
                             r['_date'] = date
                             all_props.append(r)
                     break
-            except:
+            except Exception:
                 pass
 
 # Split by day
@@ -138,7 +142,7 @@ for i in range(N_SIMS):
 
 total = len(winners) + len(losers)
 print(f"\n{'='*70}")
-print(f"  1M PARLAY SIMULATION RESULTS")
+print("  1M PARLAY SIMULATION RESULTS")
 print(f"{'='*70}")
 print(f"  Total parlays: {total:,}")
 print(f"  Winners: {len(winners):,} ({len(winners)/total*100:.1f}%)")
@@ -146,7 +150,7 @@ print(f"  Losers: {len(losers):,}")
 
 # ═══ PROFILE WINNERS vs LOSERS ═══
 print(f"\n{'='*70}")
-print(f"  WINNER vs LOSER PROFILES")
+print("  WINNER vs LOSER PROFILES")
 print(f"{'='*70}")
 
 features_to_compare = [
@@ -188,7 +192,7 @@ for feat, label, fmt in features_to_compare:
 
 # ═══ FIND THRESHOLD THAT MAXIMIZES CASH RATE ═══
 print(f"\n{'='*70}")
-print(f"  OPTIMAL THRESHOLDS (cash rate at each cutoff)")
+print("  OPTIMAL THRESHOLDS (cash rate at each cutoff)")
 print(f"{'='*70}")
 
 for feat, label, thresholds in [
@@ -219,7 +223,7 @@ for feat, label, thresholds in [
 
 # ═══ BEST STAT COMBINATIONS ═══
 print(f"\n{'='*70}")
-print(f"  BEST STAT TYPE COMBINATIONS")
+print("  BEST STAT TYPE COMBINATIONS")
 print(f"{'='*70}")
 
 stat_combos = Counter()
@@ -244,14 +248,14 @@ for rate, combo, w, t in combo_rates[:20]:
     combo_str = ' + '.join(s.upper() for s in combo)
     print(f"  {combo_str:<30s} {w:6,} {t:7,} {rate:6.1f}%")
 
-print(f"\n  WORST:")
+print("\n  WORST:")
 for rate, combo, w, t in combo_rates[-10:]:
     combo_str = ' + '.join(s.upper() for s in combo)
     print(f"  {combo_str:<30s} {w:6,} {t:7,} {rate:6.1f}%")
 
 # ═══ COMPOUND FILTERS (best combinations) ═══
 print(f"\n{'='*70}")
-print(f"  COMPOUND FILTERS — BEST COMBINATIONS")
+print("  COMPOUND FILTERS — BEST COMBINATIONS")
 print(f"{'='*70}")
 
 all_parlays = winners + losers
@@ -293,4 +297,4 @@ for rate, label, w, t in results:
     bar = '█' * int(rate / 2)
     print(f"  {label:<50s} {w:6,} {t:7,} {rate:6.1f}%  {bar}")
 
-print(f"\n  Done.")
+print("\n  Done.")

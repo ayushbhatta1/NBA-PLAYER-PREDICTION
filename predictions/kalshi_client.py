@@ -9,11 +9,23 @@ Usage:
     python3 kalshi_client.py --compare <board>  # Compare model vs Kalshi odds
 """
 
-import json, os, sys, time, re
+import json
+import logging
+import os
+import sys
+import time
+import re
 from datetime import datetime, timedelta
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
+
+try:
+    from config import Settings, configure_logging
+except ImportError:  # imported as predictions.kalshi_client
+    from predictions.config import Settings, configure_logging
+
+log = logging.getLogger(__name__)
 
 BASE_URL = "https://api.elections.kalshi.com/trade-api/v2"
 DEMO_URL = "https://demo-trading-api.kalshi.com/trade-api/v2"
@@ -48,10 +60,10 @@ class KalshiClient:
             resp = urlopen(req)
             result = json.loads(resp.read())
             self.token = result.get("token")
-            print(f"  [Kalshi] Logged in, token obtained")
+            log.info("[Kalshi] Logged in, token obtained")
         except HTTPError as e:
             body = e.read().decode()
-            print(f"  [Kalshi] Login failed: {e.code} {body}")
+            log.error("[Kalshi] Login failed: %s %s", e.code, body)
 
     def _rate_limit(self):
         elapsed = time.time() - self.last_call
@@ -76,10 +88,10 @@ class KalshiClient:
             return json.loads(resp.read())
         except HTTPError as e:
             body = e.read().decode()
-            print(f"  [Kalshi] GET {path} failed: {e.code} {body[:200]}")
+            log.warning("[Kalshi] GET %s failed: %s %s", path, e.code, body[:200])
             return None
         except URLError as e:
-            print(f"  [Kalshi] Connection error: {e}")
+            log.warning("[Kalshi] Connection error: %s", e)
             return None
 
     def get_exchange_status(self):
@@ -124,7 +136,7 @@ class KalshiClient:
         search_terms = ["NBA", "KXNBA", "NBAPROPS", "KXNBAPROPS"]
 
         # First try: get all open events and filter
-        print("  [Kalshi] Searching for NBA events...")
+        log.info("[Kalshi] Searching for NBA events...")
         result = self._get("/events", {"status": "open", "limit": 200})
         if result and "events" in result:
             for evt in result["events"]:
@@ -153,7 +165,7 @@ class KalshiClient:
                 cursor = result.get("cursor")
                 pages += 1
 
-        print(f"  [Kalshi] Found {len(nba_events)} NBA events")
+        log.info("[Kalshi] Found %d NBA events", len(nba_events))
         return nba_events
 
     def get_nba_markets(self):
@@ -173,7 +185,7 @@ class KalshiClient:
                     mkt["_event"] = evt  # attach parent event
                     all_markets.append(mkt)
 
-        print(f"  [Kalshi] Found {len(all_markets)} NBA markets")
+        log.info("[Kalshi] Found %d NBA markets", len(all_markets))
         return all_markets
 
     def parse_player_props(self, markets):
@@ -334,14 +346,17 @@ class KalshiClient:
                 "props": props,
             }, f, indent=2)
 
-        print(f"  [Kalshi] Cached {len(props)} props to {cache_file}")
+        log.info("[Kalshi] Cached %d props to %s", len(props), cache_file)
         return props
 
 
 def main():
     import argparse
     parser = argparse.ArgumentParser(description="Kalshi NBA market data")
-    parser.add_argument("--key", default=os.environ.get("KALSHI_API_KEY"), help="API key")
+    settings = Settings.from_env()
+    configure_logging(settings)
+    parser.add_argument("--key", default=settings.kalshi_api_key,
+                        help="API key (default: KALSHI_API_KEY; market data works without one)")
     parser.add_argument("--markets", action="store_true", help="List NBA markets")
     parser.add_argument("--props", action="store_true", help="Pull player props")
     parser.add_argument("--compare", metavar="BOARD", help="Compare model vs Kalshi")
@@ -350,8 +365,7 @@ def main():
     parser.add_argument("--demo", action="store_true", help="Use demo API")
     args = parser.parse_args()
 
-    key = args.key or "3d599518-2433-4635-bcee-1ffc8823ec59"
-    client = KalshiClient(api_key=key, demo=args.demo)
+    client = KalshiClient(api_key=args.key, demo=args.demo)
 
     if args.status:
         status = client.get_exchange_status()

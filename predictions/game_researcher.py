@@ -1053,7 +1053,7 @@ def verify_data_freshness(game_key, game_data, form_results):
 
     # Check if we have a spread (critical for blowout risk layer)
     if not game_data.get('spread') or game_data['spread'] == 0:
-        warnings.append(f"No spread data — blowout risk layer will be inactive")
+        warnings.append("No spread data — blowout risk layer will be inactive")
 
     # Check form data completeness
     for side, abr in [('away', away_abr), ('home', home_abr)]:
@@ -1084,7 +1084,7 @@ def verify_data_freshness(game_key, game_data, form_results):
     # Check pace data
     pace = game_data.get('pace', {})
     if not pace.get('projected'):
-        warnings.append(f"No pace data — tempo prediction unavailable")
+        warnings.append("No pace data — tempo prediction unavailable")
 
     return {
         'game': game_key,
@@ -1184,7 +1184,6 @@ def _extract_names_from_headline(headline_lower):
     """Best-effort name extraction from a headline string."""
     # Very simple: look for capitalized two-word sequences
     # This is a rough heuristic — won't catch everything
-    import re
     names = re.findall(r'([A-Z][a-z]+ [A-Z][a-z]+)', headline_lower.title())
     return [n.lower() for n in names]
 
@@ -1319,7 +1318,7 @@ def research_all_games(date_str, max_workers=None):
         GAMES dict in the format expected by run_board pipeline.
     """
     print(f"\n{'='*60}")
-    print(f"  PARALLEL GAME RESEARCH ENGINE (v7 — adaptive)")
+    print("  PARALLEL GAME RESEARCH ENGINE (v7 — adaptive)")
     print(f"  Date: {date_str}")
     print(f"{'='*60}")
 
@@ -1395,7 +1394,7 @@ def research_all_games(date_str, max_workers=None):
     num_agents = len(all_teams) * 6 + len(games) * 2  # 6 per-team + 2 per-game
     workers = max_workers if max_workers else _calc_workers(num_agents, 'espn')
     print(f"\n[3/6] Deploying {num_agents} research agents across {len(all_teams)} teams (workers={workers})...")
-    print(f"  Agent types: injury, b2b, news, form, rest, defense (per team) + spread, pace (per game)")
+    print("  Agent types: injury, b2b, news, form, rest, defense (per team) + spread, pace (per game)")
 
     injury_results = {}
     b2b_results = {}
@@ -1479,7 +1478,7 @@ def research_all_games(date_str, max_workers=None):
                 print(f"  [{completed}/{len(futures)}] agents complete")
 
     # Step 4: Compile into GAMES dict
-    print(f"\n[4/6] Compiling research results...")
+    print("\n[4/6] Compiling research results...")
     GAMES = {}
 
     for g in games:
@@ -1774,7 +1773,7 @@ def generate_runner_code(games_dict, date_str):
         lines.append(f'        "home_questionable": {json.dumps(g["home_questionable"])},')
         lines.append(f'        "away_b2b": {g["away_b2b"]}, "home_b2b": {g["home_b2b"]},')
         lines.append(f'        "notes": {json.dumps(g["notes"])},')
-        lines.append(f'    }},')
+        lines.append('    },')
 
     lines.append('}')
     return '\n'.join(lines)

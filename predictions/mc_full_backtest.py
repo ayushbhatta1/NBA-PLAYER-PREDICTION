@@ -5,7 +5,12 @@ v16.2: Tests 80+ strategy combinations across all graded dates + backfill data.
 Run: python3 predictions/mc_full_backtest.py
 """
 
-import json, glob, os, random, sys, time
+import json
+import glob
+import os
+import random
+import sys
+import time
 import numpy as np
 from collections import defaultdict
 from itertools import product as iprod
@@ -434,7 +439,7 @@ def print_report(results):
 
     # Best per leg count
     print(f"\n{'='*80}")
-    print(f"  BEST STRATEGY PER LEG COUNT (by MC ROI)")
+    print("  BEST STRATEGY PER LEG COUNT (by MC ROI)")
     print(f"{'='*80}")
     for n in [1, 2, 3, 4]:
         by_n = [r for r in results if r['n'] == n and r['mc_roi'] > -50]
@@ -467,10 +472,10 @@ if __name__ == '__main__':
     if '--quick' in sys.argv:
         n_sims = 10000
 
-    print(f"\n  Loading data...")
+    print("\n  Loading data...")
     all_dates = load_all_data()
 
-    print(f"\n  Generating strategies...")
+    print("\n  Generating strategies...")
     strategies = generate_strategies()
     print(f"  Generated {len(strategies)} strategies")
 

@@ -252,7 +252,7 @@ def train_and_evaluate(use_historical=True):
     """Train Decision Tree on all data, run walk-forward CV, save."""
     print("=" * 60)
     print(f"  Decision Tree — Training {'(+historical)' if use_historical else '(graded only)'}")
-    print(f"  max_depth=8, min_samples_leaf=20, min_samples_split=40, max_features=sqrt")
+    print("  max_depth=8, min_samples_leaf=20, min_samples_split=40, max_features=sqrt")
     print("=" * 60)
 
     if use_historical:
@@ -427,7 +427,7 @@ def main():
 
     elif command == 'eval':
         print("=" * 60)
-        print(f"  Decision Tree — Evaluation Only")
+        print("  Decision Tree — Evaluation Only")
         print("=" * 60)
 
         if use_historical:

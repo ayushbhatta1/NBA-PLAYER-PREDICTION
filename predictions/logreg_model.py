@@ -429,7 +429,7 @@ def main():
 
     elif command == 'eval':
         print("=" * 60)
-        print(f"  Logistic Regression + Poly Interactions — Evaluation Only")
+        print("  Logistic Regression + Poly Interactions — Evaluation Only")
         print("=" * 60)
 
         if use_historical:

@@ -480,7 +480,7 @@ def main():
 
     if command == 'train':
         print("=" * 60)
-        print(f"  NN Embedder — Training")
+        print("  NN Embedder — Training")
         print(f"  Architecture: MLPClassifier{HIDDEN_LAYERS}")
         print(f"  Embedding dim: {EMBEDDING_DIM} (layer {EMBEDDING_LAYER_IDX})")
         print(f"  Input features: {len(FEATURE_COLS)}")
@@ -498,7 +498,7 @@ def main():
 
     elif command == 'eval':
         print("=" * 60)
-        print(f"  NN Embedder — Evaluation Only")
+        print("  NN Embedder — Evaluation Only")
         print("=" * 60)
 
         print("  Loading training data...")
@@ -536,7 +536,7 @@ def main():
 
     elif command == 'test':
         print("=" * 60)
-        print(f"  NN Embedder — Test Embedding Extraction")
+        print("  NN Embedder — Test Embedding Extraction")
         print("=" * 60)
 
         loaded = _load_model()
@@ -550,7 +550,7 @@ def main():
         print(f"  Biases shape: {[b.shape for b in model.intercepts_]}")
 
         # Generate sample data for testing
-        print(f"\n  Generating sample embeddings from random data...")
+        print("\n  Generating sample embeddings from random data...")
         n_samples = 10
         n_features = len(FEATURE_COLS)
         X_sample = np.random.randn(n_samples, n_features)
@@ -565,7 +565,7 @@ def main():
             print(f"  Active neurons:  {(embeddings > 0).mean():.1%} (post-ReLU)")
             print(f"  Dead neurons:    {(embeddings == 0).all(axis=0).sum()}/{EMBEDDING_DIM}")
 
-            print(f"\n  Per-dimension stats (first 8):")
+            print("\n  Per-dimension stats (first 8):")
             for j in range(min(8, EMBEDDING_DIM)):
                 col = embeddings[:, j]
                 print(f"    nn_emb_{j}: mean={col.mean():.4f}, std={col.std():.4f}, "
@@ -573,7 +573,7 @@ def main():
                       f"active={np.mean(col > 0):.0%}")
 
             # Test enrich_with_embeddings with dummy props
-            print(f"\n  Testing enrich_with_embeddings with dummy props...")
+            print("\n  Testing enrich_with_embeddings with dummy props...")
             dummy_props = [{'line': 20.5, 'projection': 22.0, 'stat': 'pts',
                             'direction': 'OVER', '_hit_label': False, '_date': ''}]
             count = enrich_with_embeddings(dummy_props)
@@ -584,7 +584,7 @@ def main():
                     vals = [dummy_props[0][k] for k in sorted(emb_keys)[:8]]
                     print(f"  First 8 values: {vals}")
             else:
-                print(f"  enrich_with_embeddings returned 0 (expected with dummy data)")
+                print("  enrich_with_embeddings returned 0 (expected with dummy data)")
 
         print("\n  Test complete.")
 

@@ -222,7 +222,7 @@ def train_and_evaluate(use_historical=True):
     """Train LightGBM on all data, run walk-forward CV, save."""
     print("=" * 60)
     print(f"  LightGBM — Training {'(+historical)' if use_historical else '(graded only)'}")
-    print(f"  n_estimators=500, max_depth=6, lr=0.05, leaves=31")
+    print("  n_estimators=500, max_depth=6, lr=0.05, leaves=31")
     print("=" * 60)
 
     if use_historical:
@@ -407,7 +407,7 @@ def main():
 
     elif command == 'eval':
         print("=" * 60)
-        print(f"  LightGBM — Evaluation Only")
+        print("  LightGBM — Evaluation Only")
         print("=" * 60)
 
         if use_historical:

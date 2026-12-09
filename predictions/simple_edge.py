@@ -175,7 +175,7 @@ def backtest():
         try:
             with open(fpath) as f:
                 data = json.load(f)
-        except:
+        except Exception:
             continue
 
         if isinstance(data, dict):
@@ -215,7 +215,7 @@ def backtest():
     # Overall
     total_hits = sum(1 for p in all_picks if p.get('hit'))
     total = len(all_picks)
-    print(f"\n  TOP 2 PICKS PER DAY (biggest edge only):")
+    print("\n  TOP 2 PICKS PER DAY (biggest edge only):")
     print(f"  Overall: {total_hits}/{total} = {total_hits/total:.1%}")
 
     # By day
@@ -227,7 +227,7 @@ def backtest():
         print(f"  {date:12s} {d['hits']:>5d} {d['total']:>5d} {acc:>6.1%} {d['all_edges']:>6d}")
 
     # By confidence level
-    print(f"\n  By Confirmation Level:")
+    print("\n  By Confirmation Level:")
     for conf in range(4):
         subset = [p for p in all_picks if p['confidence'] == conf]
         if subset:
@@ -235,7 +235,7 @@ def backtest():
             print(f"    {conf} confirmations: {hits}/{len(subset)} = {hits/len(subset):.1%}")
 
     # By stat
-    print(f"\n  By Stat Type:")
+    print("\n  By Stat Type:")
     stat_results = defaultdict(lambda: [0, 0])
     for p in all_picks:
         stat_results[p['stat']][1] += 1
@@ -245,7 +245,7 @@ def backtest():
         print(f"    {stat:6s}: {h}/{t} = {h/t:.1%}")
 
     # By direction
-    print(f"\n  By Direction:")
+    print("\n  By Direction:")
     for d in ['UNDER', 'OVER']:
         subset = [p for p in all_picks if p['direction'] == d]
         if subset:
@@ -253,13 +253,13 @@ def backtest():
             print(f"    {d:6s}: {hits}/{len(subset)} = {hits/len(subset):.1%}")
 
     # All edges (not just top 2)
-    print(f"\n  ALL EDGES (every qualifying pick):")
+    print("\n  ALL EDGES (every qualifying pick):")
     all_edges = []
     for fpath in graded_files:
         try:
             with open(fpath) as f:
                 data = json.load(f)
-        except:
+        except Exception:
             continue
         if isinstance(data, dict):
             records = data.get('results', [])
@@ -276,7 +276,7 @@ def backtest():
         print(f"  Total: {hits}/{len(all_edges)} = {hits/len(all_edges):.1%}")
 
         # By edge size buckets
-        print(f"\n  By Edge Size:")
+        print("\n  By Edge Size:")
         for label, lo, hi in [
             ('Huge (6+)', 6, 100),
             ('Large (4-6)', 4, 6),
@@ -290,7 +290,7 @@ def backtest():
                 print(f"    {label:15s}: {h}/{len(subset)} = {h/len(subset):.1%}")
 
     # Simulated parlay (top 2 per day, both must hit)
-    print(f"\n  SIMULATED 2-LEG PARLAY (top 2 per day, both must hit):")
+    print("\n  SIMULATED 2-LEG PARLAY (top 2 per day, both must hit):")
     parlay_wins = 0
     parlay_days = 0
     for date in sorted(daily_results.keys()):
@@ -326,11 +326,11 @@ def score_board(filepath):
     print(f"  Edges found: {len(picks)}")
 
     if picks:
-        print(f"\n  TOP PICKS (play these as singles):")
+        print("\n  TOP PICKS (play these as singles):")
         print_picks(picks[:5])
 
         if len(picks) >= 2:
-            print(f"\n  BEST 2-LEG PARLAY:")
+            print("\n  BEST 2-LEG PARLAY:")
             # Pick top 2 from different games
             used_games = set()
             parlay = []

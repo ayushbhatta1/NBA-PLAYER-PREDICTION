@@ -347,7 +347,7 @@ def print_injury_report(injury_context):
         if game['home_questionable']:
             print(f"    {game['home']} Q/D: {', '.join(game['home_questionable'])}")
         if not any([game['away_out'], game['away_questionable'], game['home_out'], game['home_questionable']]):
-            print(f"    No significant injuries reported")
+            print("    No significant injuries reported")
         print()
 
 

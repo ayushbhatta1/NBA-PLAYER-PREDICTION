@@ -776,33 +776,33 @@ def _print_summary(records, player_stats=None):
         t = r['tier']
         tier_counts[t] = tier_counts.get(t, 0) + 1
 
-    print(f"\n  Summary:")
+    print("\n  Summary:")
     print(f"    Records:    {n:,}")
     print(f"    Hit rate:   {hits/n:.1%} ({hits:,}/{n:,})")
     print(f"    Date range: {dates[0]} -> {dates[-1]} ({len(dates)} unique)")
 
-    print(f"\n    By direction:")
+    print("\n    By direction:")
     for d in ['OVER', 'UNDER']:
         cnt = dir_counts.get(d, 0)
         h = dir_hits.get(d, 0)
         hr = h / cnt * 100 if cnt > 0 else 0
         print(f"      {d:6s}: {cnt:5,} records, {hr:5.1f}% hit rate")
 
-    print(f"\n    By stat:")
+    print("\n    By stat:")
     for s in sorted(stat_counts.keys()):
         cnt = stat_counts[s]
         h = stat_hits.get(s, 0)
         hr = h / cnt * 100 if cnt > 0 else 0
         print(f"      {s:8s}: {cnt:5,} records, {hr:5.1f}% hit rate")
 
-    print(f"\n    By tier:")
+    print("\n    By tier:")
     for t in ['S', 'A', 'B', 'C', 'D', 'F']:
         cnt = tier_counts.get(t, 0)
         if cnt > 0:
             print(f"      {t}: {cnt:5,} ({cnt/n*100:.1f}%)")
 
     if player_stats:
-        print(f"\n    Top 10 players by sample count:")
+        print("\n    Top 10 players by sample count:")
         for name, count in sorted(player_stats.items(), key=lambda x: -x[1])[:10]:
             print(f"      {name:25s}: {count:5,} records")
 
@@ -812,7 +812,7 @@ def _print_summary(records, player_stats=None):
         'opp_stat_allowed_rate', 'usage_rate', 'travel_distance',
         'l10_avg_plus_minus', 'l10_avg_pf',
     ]
-    print(f"\n    Feature coverage (non-zero/non-null):")
+    print("\n    Feature coverage (non-zero/non-null):")
     for field in context_fields:
         non_null = sum(1 for r in records
                        if r.get(field) is not None
@@ -874,7 +874,7 @@ def train_on_current_lines(board_file, save_data=True):
     X_train, y_train = X[train_mask], y[train_mask]
     X_test, y_test = X[test_mask], y[test_mask]
 
-    print(f"\n  Walk-forward split:")
+    print("\n  Walk-forward split:")
     print(f"    Train: {len(y_train):,} samples ({unique_dates[0]} -> {unique_dates[split_idx-1]})")
     print(f"    Test:  {len(y_test):,} samples ({unique_dates[split_idx]} -> {unique_dates[-1]})")
 
@@ -928,7 +928,7 @@ def train_on_current_lines(board_file, save_data=True):
     except Exception:
         test_auc = _compute_auc_manual(y_test, test_probs)
 
-    print(f"\n  Test Results:")
+    print("\n  Test Results:")
     print(f"    Accuracy:  {test_acc:.1%}")
     print(f"    AUC:       {test_auc:.3f}")
     print(f"    Hit rate:  {y_test.mean():.1%} (baseline)")
@@ -957,7 +957,7 @@ def train_on_current_lines(board_file, save_data=True):
     # Feature importance
     importance = dict(zip(FEATURE_COLS, final_model.feature_importances_))
     top_features = sorted(importance.items(), key=lambda x: x[1], reverse=True)[:15]
-    print(f"\n  Top 15 features:")
+    print("\n  Top 15 features:")
     for name, imp in top_features:
         print(f"    {name:35s} {imp:.4f}")
 
@@ -1142,7 +1142,7 @@ def compare_models(board_file):
 
     # Load focused training data
     if not os.path.exists(FOCUSED_DATA_PATH):
-        print(f"  No focused data found. Run with --board first.")
+        print("  No focused data found. Run with --board first.")
         return
 
     with open(FOCUSED_DATA_PATH) as f:
@@ -1210,7 +1210,7 @@ def compare_models(board_file):
     if 'focused' in results and 'baseline' in results:
         delta_acc = results['focused']['acc'] - results['baseline']['acc']
         delta_auc = results['focused']['auc'] - results['baseline']['auc']
-        print(f"\n  Delta (focused - baseline):")
+        print("\n  Delta (focused - baseline):")
         print(f"    Accuracy: {delta_acc:+.1%}")
         print(f"    AUC:      {delta_auc:+.3f}")
 
@@ -1228,7 +1228,7 @@ def compare_models(board_file):
                 print(f"    Bot decile: {bot.mean():.1%} ({bot.sum()}/{len(bot)})")
 
         # Per-direction comparison
-        print(f"\n  Per-direction accuracy:")
+        print("\n  Per-direction accuracy:")
         test_records = [r for r, m in zip(records, test_mask.tolist()) if m]
         for direction in ['OVER', 'UNDER']:
             dir_mask = np.array([r.get('direction') == direction for r in test_records])
@@ -1303,7 +1303,7 @@ def print_stats(board_file):
 
     print(f"\n  Resolved: {resolved_count}/{len(unique_players)} players")
     print(f"  Estimated total samples: {total_estimated:,}")
-    print(f"  (actual may be slightly less due to pushes)")
+    print("  (actual may be slightly less due to pushes)")
 
 
 # ═══════════════════════════════════════════════════════════════

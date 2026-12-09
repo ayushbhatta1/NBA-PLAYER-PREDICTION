@@ -205,7 +205,7 @@ def main():
     print(f"    Legacy hist: {n_hist:>7,}")
 
     # Check NaN rates for new features to understand data coverage
-    print(f"\n  NaN rates for new v8/v9 features:")
+    print("\n  NaN rates for new v8/v9 features:")
     for i in range(V8_START, V9_END):
         col = FEATURE_COLS[i]
         nan_rate = np.isnan(X_full[:, i]).mean()
@@ -226,7 +226,7 @@ def main():
 
     # A) Baseline (92 features)
     print(f"\n{'='*70}")
-    print(f"[2/5] Baseline model (92 features -- v7)")
+    print("[2/5] Baseline model (92 features -- v7)")
     print(f"{'='*70}")
     t1 = time.time()
     baseline_results = walk_forward_cv_with_features(
@@ -241,7 +241,7 @@ def main():
 
     # B) Full (136 features)
     print(f"\n{'='*70}")
-    print(f"[3/5] Full model (136 features -- v7 + v8 + v9)")
+    print("[3/5] Full model (136 features -- v7 + v8 + v9)")
     print(f"{'='*70}")
     t2 = time.time()
     full_results = walk_forward_cv_with_features(
@@ -258,7 +258,7 @@ def main():
     # Step 3: Feature importance on full model
     # ---------------------------------------------------------------
     print(f"\n{'='*70}")
-    print(f"[4/5] Feature importance (full 136-feature model)")
+    print("[4/5] Feature importance (full 136-feature model)")
     print(f"{'='*70}")
 
     sorted_importance = get_feature_importance(
@@ -272,7 +272,7 @@ def main():
     mean_imp = float(np.mean(imp_values))
 
     print(f"\n  Importance stats: median={median_imp:.5f}, mean={mean_imp:.5f}")
-    print(f"\n  ALL 136 features ranked by importance:")
+    print("\n  ALL 136 features ranked by importance:")
     print(f"  {'Rank':>4s}  {'Feature':35s}  {'Importance':>10s}  {'Version':>7s}  {'Status':>8s}")
     print(f"  {'-'*4}  {'-'*35}  {'-'*10}  {'-'*7}  {'-'*8}")
 
@@ -305,7 +305,7 @@ def main():
         for rank, name, imp, ver in new_in_top_50:
             print(f"    #{rank:2d}  {name:35s}  {imp:.5f}  ({ver})")
     else:
-        print(f"    NONE -- no v8/v9 feature ranked in top 50")
+        print("    NONE -- no v8/v9 feature ranked in top 50")
 
     # Count new features above median
     new_above = [(name, imp) for name, imp in sorted_importance
@@ -317,11 +317,11 @@ def main():
     print(f"  New features below median importance: {len(new_below)}/44")
 
     if new_above:
-        print(f"  Worth keeping:")
+        print("  Worth keeping:")
         for name, imp in new_above:
             print(f"    {name:35s}  {imp:.5f}")
     if new_below:
-        print(f"  Candidates for removal:")
+        print("  Candidates for removal:")
         for name, imp in new_below:
             print(f"    {name:35s}  {imp:.5f}")
 
@@ -359,7 +359,7 @@ def main():
     # BONUS: Also test baseline + v8-only (no v9 nn embeddings)
     # ---------------------------------------------------------------
     print(f"\n{'='*70}")
-    print(f"[BONUS] Baseline + v8 only (104 features -- no nn embeddings)")
+    print("[BONUS] Baseline + v8 only (104 features -- no nn embeddings)")
     print(f"{'='*70}")
 
     v8_only_idx = list(range(V8_END))  # 0-103
@@ -378,7 +378,7 @@ def main():
     # Final comparison table
     # ---------------------------------------------------------------
     print(f"\n\n{'='*70}")
-    print(f"  COMPARISON TABLE")
+    print("  COMPARISON TABLE")
     print(f"{'='*70}")
 
     models = []
@@ -404,7 +404,7 @@ def main():
               f"{m['top_decile_hr']:>9.1%} | {m['bot_decile_hr']:>9.1%} | "
               f"{m['pooled_logloss']:>8.4f}{is_best}")
 
-    print(f"\n  * = best pooled AUC")
+    print("\n  * = best pooled AUC")
 
     # Delta analysis
     if baseline_results and full_results:
@@ -413,28 +413,28 @@ def main():
         top_delta = full_results['top_decile_hr'] - baseline_results['top_decile_hr']
 
         direction = "IMPROVEMENT" if auc_delta > 0 else "REGRESSION" if auc_delta < 0 else "NO CHANGE"
-        print(f"\n  Full vs Baseline delta:")
+        print("\n  Full vs Baseline delta:")
         print(f"    AUC:       {auc_delta:+.4f}  ({direction})")
         print(f"    Accuracy:  {acc_delta:+.1%}")
         print(f"    Top-10%:   {top_delta:+.1%}")
 
         if auc_delta < -0.005:
-            print(f"\n  VERDICT: v8/v9 features HURT performance. Recommend reverting to 92 baseline.")
+            print("\n  VERDICT: v8/v9 features HURT performance. Recommend reverting to 92 baseline.")
         elif auc_delta < 0.005:
-            print(f"\n  VERDICT: v8/v9 features make NO meaningful difference. Extra complexity not justified.")
+            print("\n  VERDICT: v8/v9 features make NO meaningful difference. Extra complexity not justified.")
         else:
-            print(f"\n  VERDICT: v8/v9 features HELP. Keep the full 136-feature model.")
+            print("\n  VERDICT: v8/v9 features HELP. Keep the full 136-feature model.")
 
     if baseline_results and pruned_results:
         prune_delta = pruned_results['pooled_auc'] - baseline_results['pooled_auc']
-        print(f"\n  Pruned vs Baseline delta:")
+        print("\n  Pruned vs Baseline delta:")
         print(f"    AUC: {prune_delta:+.4f}")
         if pruned_results['pooled_auc'] >= best_auc - 0.002:
             print(f"    Pruned model is competitive -- recommend using {len(features_above_median)} features")
 
     # Per-fold breakdown
     print(f"\n\n{'='*70}")
-    print(f"  PER-FOLD BREAKDOWN")
+    print("  PER-FOLD BREAKDOWN")
     print(f"{'='*70}")
 
     print(f"\n  {'Date':<12s} | ", end="")

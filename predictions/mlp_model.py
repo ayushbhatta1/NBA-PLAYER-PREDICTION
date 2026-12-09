@@ -670,7 +670,7 @@ def main():
 
     elif command == 'eval':
         print("=" * 60)
-        print(f"  Deep Neural Network — Evaluation")
+        print("  Deep Neural Network — Evaluation")
         print("=" * 60)
 
         if use_historical:

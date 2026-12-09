@@ -6,7 +6,11 @@ hybrid multi-stat combos, and ultra-selective filtering.
 Also: dynamic skip-day logic (only bet when conditions are perfect).
 """
 
-import csv, json, sys, os, math
+import csv
+import json
+import sys
+import os
+import math
 from collections import defaultdict
 from datetime import datetime
 
@@ -20,7 +24,7 @@ def parse_minutes(s):
     try:
         if ':' in str(s): p = str(s).split(':'); return float(p[0]) + float(p[1])/60
         return float(s)
-    except: return 0
+    except Exception: return 0
 
 def load_data():
     print("Loading CSV...", file=sys.stderr)
@@ -59,7 +63,7 @@ def load_data():
     return player_games
 
 
-def compute_all_props(player_games, stats=['pts','reb','ast','3pm','blk','stl','pra'],
+def compute_all_props(player_games, stats=('pts','reb','ast','3pm','blk','stl','pra'),
                       inflation=4):
     props = []
     for pid, games in player_games.items():
@@ -113,7 +117,7 @@ def compute_all_props(player_games, stats=['pts','reb','ast','3pm','blk','stl','
                         d1 = datetime.strptime(prior[-1]['date'], '%Y-%m-%d')
                         d2 = datetime.strptime(current['date'], '%Y-%m-%d')
                         rest_days = (d2 - d1).days - 1
-                    except: rest_days = 1
+                    except Exception: rest_days = 1
                 else: rest_days = 1
 
                 # Minutes
@@ -405,7 +409,7 @@ def gen_strategies_v2():
         strategies.append((
             lambda p: conf_score_v2(p) >= 5,
             lambda p: conf_score_v2(p) + ({'blk': 3, 'stl': 2, '3pm': 1}.get(p['stat'], 0)),
-            legs, f"stat_diverse_conf5_2leg"
+            legs, "stat_diverse_conf5_2leg"
         ))
 
     # === BLOCK 7: INFLATION SENSITIVITY ===
@@ -512,7 +516,7 @@ def main():
     print(f"{'='*100}")
 
     print(f"\n{'='*100}")
-    print(f"TOP 60 BY PARLAY CASH RATE")
+    print("TOP 60 BY PARLAY CASH RATE")
     print(f"{'='*100}")
     print(f"{'#':>3} {'Strategy':<45} {'W/L':>12} {'Rate':>7} {'LegHR':>7} {'MaxStr':>7} {'5+':>4} {'10+':>4} {'Skip':>5}")
     for i, r in enumerate(results[:60]):
@@ -521,7 +525,7 @@ def main():
     # Top by max streak
     by_streak = sorted(results, key=lambda r: (r['max_streak'], r['rate']), reverse=True)
     print(f"\n{'='*100}")
-    print(f"TOP 30 BY MAX WIN STREAK")
+    print("TOP 30 BY MAX WIN STREAK")
     print(f"{'='*100}")
     print(f"{'#':>3} {'Strategy':<45} {'W/L':>12} {'Rate':>7} {'LegHR':>7} {'MaxStr':>7} {'5+':>4} {'10+':>4} {'Skip':>5}")
     for i, r in enumerate(by_streak[:30]):
@@ -529,7 +533,7 @@ def main():
 
     # === DEEP ANALYSIS: Why does BLK work? ===
     print(f"\n{'='*100}")
-    print(f"STAT ANALYSIS: UNDER rate by stat type (all props)")
+    print("STAT ANALYSIS: UNDER rate by stat type (all props)")
     print(f"{'='*100}")
     stat_totals = defaultdict(lambda: [0, 0])
     for p in props:

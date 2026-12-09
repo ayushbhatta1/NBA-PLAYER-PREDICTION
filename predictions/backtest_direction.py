@@ -403,7 +403,7 @@ def main():
         u_hr = s['under_correct'] / max(s['under_calls'], 1)
         print(f"  {sname:<23} {acc:>9.1%} {s['over_calls']:>12,} {o_hr:>9.1%} {s['under_calls']:>13,} {u_hr:>9.1%}")
     
-    print(f"\n=== BY STAT (UNDER rate) ===")
+    print("\n=== BY STAT (UNDER rate) ===")
     for stat in test_stats:
         d = results['by_stat'].get(stat, {})
         total = d.get('total', 0)
@@ -411,14 +411,14 @@ def main():
         if total > 0:
             print(f"  {stat:5s}: {under}/{total} = {under/total:.1%}")
     
-    print(f"\n=== BY YEAR (UNDER rate) ===")
+    print("\n=== BY YEAR (UNDER rate) ===")
     for year in sorted(results['by_year'].keys()):
         d = results['by_year'][year]
         total = d['total']
         under = d['under']
         print(f"  {year}: {under}/{total} = {under/total:.1%}")
     
-    print(f"\n=== CONFIDENCE TIER UNDER HR ===")
+    print("\n=== CONFIDENCE TIER UNDER HR ===")
     for bucket in ['S (>=5)', 'A (3.5-5)', 'B (2-3.5)', 'C (0.5-2)', 'D (-1-0.5)', 'F (<-1)']:
         d = results['by_confidence_bucket'].get(bucket, {})
         total = d.get('total', 0)

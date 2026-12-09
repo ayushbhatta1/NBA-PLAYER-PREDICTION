@@ -72,7 +72,7 @@ def grade_yesterday(yesterday_str):
 def retrain_model():
     """Retrain XGBoost + MLP with all available graded data."""
     print(f"\n{'='*60}")
-    print(f"  STEP 2: RETRAIN ML MODELS")
+    print("  STEP 2: RETRAIN ML MODELS")
     print(f"{'='*60}")
 
     run_cmd(
@@ -97,7 +97,7 @@ def run_board(date_str, board_path):
     if os.path.exists(focused_script):
         run_cmd(
             [sys.executable, focused_script, "--board", board_path],
-            f"Training focused XGBoost on today's board lines"
+            "Training focused XGBoost on today's board lines"
         )
 
     run_cmd(
@@ -135,7 +135,7 @@ def main():
 
     # Full daily pipeline: grade yesterday → retrain → optionally run today
     print(f"{'='*60}")
-    print(f"  DAILY PIPELINE")
+    print("  DAILY PIPELINE")
     print(f"  Yesterday: {yesterday_str}")
     print(f"  Today:     {today_str}")
     print(f"{'='*60}")
@@ -148,7 +148,7 @@ def main():
 
     # Step 3: Run today if board exists
     board_candidates = [
-        f'/tmp/parsed_board.json',
+        '/tmp/parsed_board.json',
         os.path.join(PREDICTIONS_DIR, today_str, f'{today_str}_parsed_board.json'),
     ]
     board_path = None
@@ -164,7 +164,7 @@ def main():
         print(f"    python3 predictions/run_board_v5.py {today_str} /path/to/board.json")
 
     print(f"\n{'='*60}")
-    print(f"  DAILY PIPELINE COMPLETE")
+    print("  DAILY PIPELINE COMPLETE")
     print(f"{'='*60}")
 
 

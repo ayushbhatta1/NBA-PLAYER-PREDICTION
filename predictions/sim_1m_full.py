@@ -3,7 +3,11 @@
 1M parlay simulation on ALL available data (442K+ records, 580+ dates).
 Uses backfill + SGO + graded data for maximum statistical power.
 """
-import json, glob, os, sys, random
+import json
+import glob
+import os
+import sys
+import random
 import numpy as np
 from collections import Counter, defaultdict
 
@@ -65,7 +69,7 @@ for d in sorted(glob.glob(os.path.join(PREDICTIONS_DIR, '2026-03-*'))):
                             r['_src'] = 'graded'
                             all_records.append(r)
                     break
-            except:
+            except Exception:
                 pass
 
 graded_n = sum(1 for r in all_records if r.get('_src') == 'graded')
@@ -188,7 +192,7 @@ print(f"  Losers: {len(losers):,}")
 
 # ═══ PROFILE ═══
 print(f"\n{'='*70}")
-print(f"  WINNER vs LOSER PROFILES")
+print("  WINNER vs LOSER PROFILES")
 print(f"{'='*70}")
 
 features = [
@@ -235,7 +239,7 @@ for feat, label, fmt in features:
 
 # ═══ OPTIMAL THRESHOLDS ═══
 print(f"\n{'='*70}")
-print(f"  OPTIMAL THRESHOLDS")
+print("  OPTIMAL THRESHOLDS")
 print(f"{'='*70}")
 
 all_parlays = winners + losers
@@ -273,7 +277,7 @@ for feat, label, thresholds, higher_better in [
 
 # ═══ STAT TYPE COMBOS ═══
 print(f"\n{'='*70}")
-print(f"  BEST/WORST STAT COMBINATIONS (min 500 samples)")
+print("  BEST/WORST STAT COMBINATIONS (min 500 samples)")
 print(f"{'='*70}")
 
 stat_combos = Counter()
@@ -292,21 +296,21 @@ for combo, total_c in stat_combos.items():
         combo_rates.append((rate, combo, wins_c, total_c))
 
 combo_rates.sort(reverse=True)
-print(f"\n  TOP 15:")
+print("\n  TOP 15:")
 print(f"  {'Stat Combo':<30s} {'Win':>7s} {'Total':>8s} {'Cash%':>7s}")
 print(f"  {'-'*55}")
 for rate, combo, w, t in combo_rates[:15]:
     combo_str = ' + '.join(s.upper() for s in combo)
     print(f"  {combo_str:<30s} {w:7,} {t:8,} {rate:6.1f}%")
 
-print(f"\n  BOTTOM 10:")
+print("\n  BOTTOM 10:")
 for rate, combo, w, t in combo_rates[-10:]:
     combo_str = ' + '.join(s.upper() for s in combo)
     print(f"  {combo_str:<30s} {w:7,} {t:8,} {rate:6.1f}%")
 
 # ═══ COMPOUND FILTERS ═══
 print(f"\n{'='*70}")
-print(f"  COMPOUND FILTERS (min 500 samples)")
+print("  COMPOUND FILTERS (min 500 samples)")
 print(f"{'='*70}")
 
 filters = [
@@ -359,4 +363,4 @@ for rate, label, w, t in results:
     marker = ' ← BEST' if rate == results[0][0] else ''
     print(f"  {label:<60s} {w:7,} {t:8,} {rate:6.1f}%  {bar}{marker}")
 
-print(f"\n  Done.")
+print("\n  Done.")

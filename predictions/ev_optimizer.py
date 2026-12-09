@@ -811,7 +811,7 @@ def allocate_bankroll(parlays, bankroll=100.0):
 def print_ev_report(results, bankroll=100.0):
     """Print formatted EV analysis report."""
     print(f"\n{'='*72}")
-    print(f"  EV OPTIMIZER REPORT")
+    print("  EV OPTIMIZER REPORT")
     print(f"  Bankroll: ${bankroll:.0f}")
     print(f"{'='*72}")
 
@@ -823,7 +823,7 @@ def print_ev_report(results, bankroll=100.0):
     positive = [r for r in enriched if r.get('is_positive_ev', False)]
     negative = [r for r in enriched if r.get('ev_per_unit', 0) < 0 and 'ev_per_unit' in r]
 
-    print(f"\n  PROP UNIVERSE")
+    print("\n  PROP UNIVERSE")
     print(f"  Total scored props:    {total}")
     print(f"  Positive EV (+edge):   {len(positive)} ({len(positive)/total*100:.0f}%)" if total else "")
     print(f"  Negative EV (-edge):   {len(negative)} ({len(negative)/total*100:.0f}%)" if total else "")
@@ -839,7 +839,7 @@ def print_ev_report(results, bankroll=100.0):
     # Top 10 positive EV props
     top_ev = sorted(positive, key=lambda r: r['ev_per_unit'], reverse=True)[:10]
     if top_ev:
-        print(f"\n  TOP 10 POSITIVE EV PROPS")
+        print("\n  TOP 10 POSITIVE EV PROPS")
         print(f"  {'Player':22s} {'Stat':6s} {'Dir':5s} {'Line':>5s} {'Prob':>5s} "
               f"{'Odds':>5s} {'EV':>7s} {'Edge':>6s} {'Kelly':>6s} {'Tier':4s}")
         print(f"  {'-'*68}")
@@ -856,14 +856,14 @@ def print_ev_report(results, bankroll=100.0):
     # EV distribution by direction
     over_ev = [r for r in positive if r.get('direction', '').upper() == 'OVER']
     under_ev = [r for r in positive if r.get('direction', '').upper() == 'UNDER']
-    print(f"\n  EV BY DIRECTION")
+    print("\n  EV BY DIRECTION")
     print(f"  OVER  +EV: {len(over_ev):3d} props" +
           (f"  avg EV={sum(r['ev_per_unit'] for r in over_ev)/len(over_ev):+.4f}" if over_ev else ""))
     print(f"  UNDER +EV: {len(under_ev):3d} props" +
           (f"  avg EV={sum(r['ev_per_unit'] for r in under_ev)/len(under_ev):+.4f}" if under_ev else ""))
 
     # EV by tier
-    print(f"\n  EV BY TIER")
+    print("\n  EV BY TIER")
     for tier in ('S', 'A', 'B', 'C', 'D', 'F'):
         tier_props = [r for r in positive if r.get('tier') == tier]
         if tier_props:
@@ -871,7 +871,7 @@ def print_ev_report(results, bankroll=100.0):
             print(f"  {tier}-tier: {len(tier_props):3d} +EV props, avg EV={avg:+.4f}")
 
     # EV by stat
-    print(f"\n  EV BY STAT TYPE")
+    print("\n  EV BY STAT TYPE")
     stat_groups = defaultdict(list)
     for r in positive:
         stat_groups[r.get('stat', '?').lower()].append(r)
@@ -883,7 +883,7 @@ def print_ev_report(results, bankroll=100.0):
 
     # Build EV parlays
     print(f"\n{'='*72}")
-    print(f"  EV-OPTIMIZED PARLAYS")
+    print("  EV-OPTIMIZED PARLAYS")
     print(f"{'='*72}")
 
     parlays = build_ev_parlays(enriched)
@@ -921,7 +921,7 @@ def print_ev_report(results, bankroll=100.0):
     total_stake = sum(a.get('stake', 0) for a in allocations.values())
     total_expected = sum(a.get('expected_profit', 0) for a in allocations.values())
     if total_stake > 0:
-        print(f"\n  BANKROLL ALLOCATION SUMMARY")
+        print("\n  BANKROLL ALLOCATION SUMMARY")
         print(f"  Total staked:      ${total_stake:.2f} ({total_stake/bankroll*100:.1f}% of bankroll)")
         print(f"  Expected profit:   ${total_expected:+.2f}")
         print(f"  Expected ROI:      {total_expected/total_stake*100:+.1f}%" if total_stake > 0 else "")
@@ -1097,7 +1097,7 @@ def _run_test():
                 else:
                     print(f"  No multiplier recovery (all props using default {DEFAULT_ODDS}x odds)")
             else:
-                print(f"  No parsed board found for multiplier recovery")
+                print("  No parsed board found for multiplier recovery")
 
             print_ev_report(results, bankroll=100.0)
             return
