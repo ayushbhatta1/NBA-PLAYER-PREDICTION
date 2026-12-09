@@ -52,6 +52,10 @@ probability next to a constant 50% baseline. When earlier graded days
 exist it adds a prior-days hit-rate baseline fitted only on those days.
 It makes no network calls and has no randomness.
 
+### Three-day frozen-board experiment
+
+An independent final-box-score reconstruction covers the March 29–31 boards. A two-feature logistic model trained on March 29–30 recovered 63 of 226 OVERs on March 31. Its 50.52% direction accuracy trailed the always-UNDER baseline of 53.40% on 485 matched props. The report includes calibration, exclusions, game-level uncertainty and market coverage. [Reproduce the experiment](experiments/march-2026/README.md).
+
 ### Current results
 
 Run on 2026-12-09 with `python -m predictions.evaluate` against the one

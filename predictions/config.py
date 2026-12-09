@@ -43,8 +43,9 @@ class Settings:
         def get(name, default=None):
             return environ.get(name) or file_values.get(name) or default
 
+        sgo_key = (get("SGO_API_KEY") or "").strip()
         return cls(
-            sgo_api_key=get("SGO_API_KEY"),
+            sgo_api_key=None if sgo_key == "API_ key" else sgo_key or None,
             # A relative NBA_CACHE_DIR is taken from the repo root, not the CWD.
             cache_dir=os.path.join(REPO_ROOT, get("NBA_CACHE_DIR", cls.cache_dir)),
             log_level=get("NBA_LOG_LEVEL", cls.log_level).upper(),

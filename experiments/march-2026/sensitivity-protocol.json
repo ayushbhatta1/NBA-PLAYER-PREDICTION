@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "development": [
+    "2026-03-30"
+  ],
+  "holdout": [
+    "2026-03-31"
+  ],
+  "target": "actual > archived line",
+  "features": [
+    "ensemble_log_odds_over",
+    "log1p_season_avg_minus_log1p_line"
+  ],
+  "ridge": 1.0,
+  "decision_threshold": 0.5
+}

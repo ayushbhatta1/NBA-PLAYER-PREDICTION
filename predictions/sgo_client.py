@@ -70,7 +70,7 @@ STAT_MAP = {
 class SGOClient:
     def __init__(self, api_key=None):
         self.api_key = api_key or Settings.from_env().sgo_api_key
-        if not self.api_key:
+        if not self.api_key or self.api_key.strip() == "API_ key":
             raise ValueError("No SGO API key. Set SGO_API_KEY env var or add to .env")
         self.session = requests.Session()
         self.session.headers["X-Api-Key"] = self.api_key
