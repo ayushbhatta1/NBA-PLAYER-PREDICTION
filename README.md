@@ -32,7 +32,7 @@ Settings are read from the environment or a git-ignored `.env`
 | Variable | Used by | Notes |
 |---|---|---|
 | `SGO_API_KEY` | `sgo_client.py`, `collect_daily_props.sh` | Sports Game Odds API key |
-| `NBA_CACHE_DIR` | config | Defaults to `predictions/cache/` |
+| `NBA_CACHE_DIR` | config | Where fetched data (game logs, team rankings, SGO, Kalshi and play-by-play responses) is cached. Relative paths start at the repo root. Default `predictions/cache/`. Trained models and generated training data always stay in `predictions/cache/`. |
 | `NBA_LOG_LEVEL` | config | Defaults to `INFO` |
 
 Never commit `.env` or keys.
