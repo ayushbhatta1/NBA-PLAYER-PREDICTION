@@ -5,7 +5,9 @@ Now uses nba_api live box scores instead of static CSV database.
 
 Usage: python3 grade_results.py 2026-03-12
 """
-import sys, json, os
+import sys
+import json
+import os
 from datetime import datetime
 from collections import defaultdict
 
@@ -161,14 +163,14 @@ def grade_date(date_str, predictions_file=None):
     print(f"  UNDER accuracy: {under_hits}/{under_total} ({round(under_hits/under_total*100,1) if under_total else 0}%)")
     print(f"  Projection MAE: {mae}")
 
-    print(f"\n  By tier:")
+    print("\n  By tier:")
     for tier in ['S', 'A', 'B', 'C', 'D', 'F']:
         ts = tier_stats[tier]
         if ts['total'] > 0:
             pct = round(ts['hits'] / ts['total'] * 100, 1)
             print(f"    {tier}: {ts['hits']}/{ts['total']} ({pct}%)")
 
-    print(f"\n  By stat:")
+    print("\n  By stat:")
     for s in sorted(stat_stats.keys()):
         ss = stat_stats[s]
         if ss['total'] > 0:
@@ -205,7 +207,7 @@ def grade_date(date_str, predictions_file=None):
     # Update accuracy log
     _update_accuracy_log(date_str, summary)
 
-    print(f"  Updated accuracy log")
+    print("  Updated accuracy log")
     print(f"\n  Saved to {outfile}")
 
     # Run evaluation metrics automatically

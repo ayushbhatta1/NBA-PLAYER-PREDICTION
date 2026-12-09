@@ -578,7 +578,7 @@ def run_backtest():
     print(f"  {'Combo stat legs':20s}  {combo_hits:>5d}/{len(hits)}  {combo_misses:>5d}/{len(misses)}")
 
     # Stat breakdown
-    print(f"\n  Stat type breakdown (hit rate across all strategies):")
+    print("\n  Stat type breakdown (hit rate across all strategies):")
     stat_groups = {}
     for l in all_legs:
         st = l["stat"].lower()
@@ -592,7 +592,7 @@ def run_backtest():
         print(f"    {st:6s}  {v['hit']}/{v['total']} ({pct:.0f}%)")
 
     # Tier breakdown
-    print(f"\n  Tier breakdown:")
+    print("\n  Tier breakdown:")
     tier_groups = {}
     for l in all_legs:
         t = l["tier"]

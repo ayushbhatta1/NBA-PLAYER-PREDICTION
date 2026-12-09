@@ -799,7 +799,7 @@ def _demo_test():
     board_path = os.path.join(PREDICTIONS_DIR, date_str, f'{date_str}_full_board.json')
 
     print(f"\n{'='*70}")
-    print(f"  PARLAY CORRELATION OPTIMIZER -- DEMO")
+    print("  PARLAY CORRELATION OPTIMIZER -- DEMO")
     print(f"  Data: {date_str} ({board_path})")
     print(f"{'='*70}")
 
@@ -814,7 +814,7 @@ def _demo_test():
     print(f"  Unique games: {len(games)}")
 
     # Build correlation matrix
-    print(f"\n  Computing pairwise independence matrix...")
+    print("\n  Computing pairwise independence matrix...")
     corr_matrix = compute_pairwise_independence(results)
     total_pairs = sum(len(v) for v in corr_matrix.values()) // 2
     print(f"  Matrix: {len(corr_matrix)} picks, {total_pairs} pairs computed")
@@ -831,7 +831,7 @@ def _demo_test():
         high_corr = sum(1 for r in all_corrs if abs(r) > 0.3)
         moderate = sum(1 for r in all_corrs if 0.1 < abs(r) <= 0.3)
         low = sum(1 for r in all_corrs if abs(r) <= 0.1)
-        print(f"  Correlation distribution:")
+        print("  Correlation distribution:")
         print(f"    High (|r|>0.3): {high_corr} pairs ({high_corr/len(all_corrs)*100:.1f}%)")
         print(f"    Moderate:       {moderate} pairs ({moderate/len(all_corrs)*100:.1f}%)")
         print(f"    Low/Independent: {low} pairs ({low/len(all_corrs)*100:.1f}%)")
@@ -867,7 +867,7 @@ def _demo_test():
 
     # Compare with greedy
     print(f"\n  {'='*60}")
-    print(f"  COMPARISON: Greedy vs Optimized")
+    print("  COMPARISON: Greedy vs Optimized")
     print(f"  {'='*60}")
 
     greedy_safe = _greedy_build(results, n_legs=3, mode='safe')
@@ -877,14 +877,14 @@ def _demo_test():
 
     opt_safe = build_optimal_parlay(results, n_legs=3, mode='safe')
 
-    print(f"\n  GREEDY SAFE 3-LEG:")
+    print("\n  GREEDY SAFE 3-LEG:")
     print(f"    Independence: {greedy_prob.get('independence_score', 0):.2f}")
     print(f"    Adj prob:     {greedy_prob.get('adjusted_prob', 0)*100:.1f}%")
     for leg in greedy_safe:
         print(f"      {leg.get('player',''):22s} {leg.get('stat',''):6s} "
               f"{leg.get('direction',''):5s} prob={leg.get('individual_prob',0):.2f}")
 
-    print(f"\n  OPTIMIZED SAFE 3-LEG:")
+    print("\n  OPTIMIZED SAFE 3-LEG:")
     print(f"    Independence: {opt_safe.get('independence_score', 0):.2f}")
     print(f"    Adj prob:     {opt_safe.get('adjusted_parlay_prob', 0)*100:.1f}%")
     for leg in opt_safe.get('legs', []):

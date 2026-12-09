@@ -35,7 +35,7 @@ def load_graded_data():
                 try:
                     with open(fp) as f:
                         data = json.load(f)
-                except:
+                except Exception:
                     continue
 
                 records = []
@@ -58,7 +58,7 @@ def load_graded_data():
                         # Parse "15 AST" format
                         try:
                             actual = float(actual.split()[0])
-                        except:
+                        except Exception:
                             continue
                     if actual is None:
                         continue
@@ -194,7 +194,7 @@ def main():
     ]
 
     print(f"\n{'='*80}")
-    print(f"  FILTER VALIDATION ON REAL GRADED DATA")
+    print("  FILTER VALIDATION ON REAL GRADED DATA")
     print(f"{'='*80}")
     print(f"{'Filter':<42} {'HR':>6} {'2-leg':>7} {'3-leg':>7} {'Picks':>6} {'Days':>5}")
     print(f"{'-'*80}")

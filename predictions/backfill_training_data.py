@@ -590,13 +590,13 @@ def _print_stats(records):
                        and not (isinstance(r.get(field), float) and np.isnan(r.get(field))))
         coverage[field] = round(non_null / n * 100, 1)
 
-    print(f"\n  Summary:")
+    print("\n  Summary:")
     print(f"    Records:   {n:,}")
     print(f"    Hit rate:  {hits/n:.1%}")
     print(f"    Dates:     {dates[0]} → {dates[-1]} ({len(dates)} unique)")
     print(f"    Stats:     {', '.join(f'{k}={v}' for k, v in sorted(stats.items()))}")
     print(f"    Tiers:     {', '.join(f'{k}={v}' for k, v in sorted(tiers.items()))}")
-    print(f"\n  Feature coverage (non-zero/non-null):")
+    print("\n  Feature coverage (non-zero/non-null):")
     for field, pct in sorted(coverage.items(), key=lambda x: -x[1]):
         print(f"    {field:35s} {pct:5.1f}%")
 
@@ -644,7 +644,7 @@ def main():
             _print_stats(records)
         else:
             print(f"  No backfill data found at {OUTPUT_PATH}")
-            print(f"  Run: python3 predictions/backfill_training_data.py")
+            print("  Run: python3 predictions/backfill_training_data.py")
         return
 
     records = generate_backfill_data()

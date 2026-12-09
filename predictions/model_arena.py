@@ -262,7 +262,7 @@ def _prepare_data(records, source_label):
     X_test, y_test = X[test_mask], y[test_mask]
     sw_train = sample_weights[train_mask]
 
-    print(f"\n  Walk-forward split:")
+    print("\n  Walk-forward split:")
     print(f"    Train: {len(y_train):,} samples ({sorted(train_dates)[0] if train_dates else '?'} -> "
           f"{sorted(train_dates)[-1] if train_dates else '?'})")
     print(f"    Test:  {len(y_test):,} samples ({sorted(test_dates)[0] if test_dates else '?'} -> "
@@ -533,14 +533,14 @@ def build_ensemble(top_results, X_train, y_train, X_test, y_test, sample_weights
     meta_learner.fit(oof_scaled, y_train)
 
     # Print meta-learner weights (which models contribute most)
-    print(f"\n    Meta-learner coefficients (model importance):")
+    print("\n    Meta-learner coefficients (model importance):")
     coefs = meta_learner.coef_[0]
     for name, coef in sorted(zip(model_names, coefs), key=lambda x: -abs(x[1])):
         bar = '+' * int(abs(coef) * 10) if coef > 0 else '-' * int(abs(coef) * 10)
         print(f"      {name:18s} {coef:+.4f}  {bar}")
 
     # Evaluate ensemble on test set
-    print(f"\n    Evaluating ensemble on test set...")
+    print("\n    Evaluating ensemble on test set...")
     test_model_preds = np.zeros((len(y_test), n_models))
 
     # Retrain all models on full training set for final predictions
@@ -596,7 +596,7 @@ def build_ensemble(top_results, X_train, y_train, X_test, y_test, sample_weights
         print(f"    Ensemble WINS by {improvement:.4f} Brier points")
     else:
         print(f"    Best single model wins by {abs(improvement):.4f} Brier points")
-        print(f"    (Ensemble still used for diversity and robustness)")
+        print("    (Ensemble still used for diversity and robustness)")
 
     return meta_learner, meta_scaler, final_models, ensemble_metrics
 
@@ -817,7 +817,7 @@ def train_arena(board_file=None, max_models=5):
     models, skipped = _build_model_registry()
     print(f"  Available: {len(models)} models")
     if skipped:
-        print(f"  Skipped:")
+        print("  Skipped:")
         for name, reason in skipped:
             print(f"    - {name}: {reason}")
 
@@ -962,14 +962,14 @@ def show_leaderboard():
     # Meta-learner weights
     coefs = em.get('meta_coefs', {})
     if coefs:
-        print(f"\n    Meta-learner weights:")
+        print("\n    Meta-learner weights:")
         for name, coef in sorted(coefs.items(), key=lambda x: -abs(x[1])):
             print(f"      {name:18s} {coef:+.4f}")
 
     # Individual models
     individual = meta.get('individual_results', [])
     if individual:
-        print(f"\n  Individual Model Rankings:")
+        print("\n  Individual Model Rankings:")
         print(f"  {'#':>4s}  {'Model':18s}  {'Brier':>7s}  {'AUC':>6s}  {'Acc':>6s}  "
               f"{'CalErr':>7s}  {'Time':>6s}  Status")
         print(f"  {'-'*4}  {'-'*18}  {'-'*7}  {'-'*6}  {'-'*6}  {'-'*7}  {'-'*6}  {'-'*10}")
@@ -981,7 +981,7 @@ def show_leaderboard():
     # Calibration bins for ensemble
     cal_bins = meta.get('ensemble_cal_bins', [])
     if cal_bins:
-        print(f"\n  Ensemble Calibration:")
+        print("\n  Ensemble Calibration:")
         for b in cal_bins:
             bar = '#' * int(b['avg_actual'] * 40)
             print(f"    [{b['bin_low']:.1f}-{b['bin_high']:.1f}] "

@@ -57,3 +57,9 @@ NBA Database (1947 - Present)/
 # Temp
 /tmp/
 *.tmp
+
+# Tooling
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/

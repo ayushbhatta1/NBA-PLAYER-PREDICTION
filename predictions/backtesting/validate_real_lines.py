@@ -7,7 +7,13 @@ Usage:
     python3 predictions/backtesting/validate_real_lines.py --board /tmp/parsed_board_full.json
     python3 predictions/backtesting/validate_real_lines.py --cached  # use pre-generated focused data
 """
-import json, os, sys, glob, random, time, argparse
+import json
+import os
+import sys
+import glob
+import random
+import time
+import argparse
 from collections import defaultdict
 from itertools import combinations
 from math import comb
@@ -72,7 +78,7 @@ def load_focused_data(board_path=None):
     # Load from cache
     if not os.path.exists(FOCUSED_DATA_PATH):
         print(f"  ERROR: No cached focused data at {FOCUSED_DATA_PATH}")
-        print(f"  Generate it first: python3 predictions/train_current_lines.py --board <path>")
+        print("  Generate it first: python3 predictions/train_current_lines.py --board <path>")
         sys.exit(1)
 
     with open(FOCUSED_DATA_PATH) as f:
@@ -364,7 +370,7 @@ def main():
 
     # Top filters by individual HR
     print(f"\n{'='*70}")
-    print(f"  TOP FILTERS BY INDIVIDUAL HIT RATE (min 20 picks)")
+    print("  TOP FILTERS BY INDIVIDUAL HIT RATE (min 20 picks)")
     print(f"{'='*70}")
     viable = [r for r in results if r['eligible'] >= 20]
     viable.sort(key=lambda x: x['ind_hr'], reverse=True)
@@ -375,7 +381,7 @@ def main():
 
     # Top by 3-leg WR
     print(f"\n{'='*70}")
-    print(f"  TOP FILTERS BY 3-LEG PARLAY WIN RATE (min 10 parlays)")
+    print("  TOP FILTERS BY 3-LEG PARLAY WIN RATE (min 10 parlays)")
     print(f"{'='*70}")
     viable_3 = [r for r in results if r.get('total_3leg', 0) >= 10]
     viable_3.sort(key=lambda x: x['wr_3leg'], reverse=True)
@@ -384,7 +390,7 @@ def main():
 
     # Mathematical ceiling
     print(f"\n{'='*70}")
-    print(f"  MATHEMATICAL CEILING (REAL LINES DATA)")
+    print("  MATHEMATICAL CEILING (REAL LINES DATA)")
     print(f"{'='*70}")
     if viable:
         best_hr = max(r['ind_hr'] for r in viable)
@@ -394,9 +400,9 @@ def main():
         print(f"  For 80% 2-leg need: {0.80**0.5:.1%} per leg")
         print(f"  For 80% 3-leg need: {0.80**(1/3):.1%} per leg")
         if best_hr >= 0.93:
-            print(f"\n  3-leg 80% is ACHIEVABLE on real lines data!")
+            print("\n  3-leg 80% is ACHIEVABLE on real lines data!")
         elif best_hr >= 0.894:
-            print(f"\n  2-leg 80% is ACHIEVABLE, 3-leg 80% needs tighter filters")
+            print("\n  2-leg 80% is ACHIEVABLE, 3-leg 80% needs tighter filters")
         else:
             print(f"\n  80% parlay WR NOT achievable at {best_hr:.1%} per-leg HR")
             print(f"  Best realistic 2-leg: {best_hr**2:.1%}")
@@ -406,7 +412,7 @@ def main():
 
     # 3-way comparison: Backfill vs Focused (real lines) vs Graded
     print(f"\n{'='*70}")
-    print(f"  3-WAY COMPARISON: BACKFILL vs FOCUSED (REAL LINES) vs GRADED")
+    print("  3-WAY COMPARISON: BACKFILL vs FOCUSED (REAL LINES) vs GRADED")
     print(f"{'='*70}")
 
     graded_results = None
@@ -471,11 +477,11 @@ def main():
             elif avg_delta < -0.05:
                 print(f"  NOTE: Focused data is MORE conservative than graded by {abs(avg_delta):.1%}")
             else:
-                print(f"  GOOD: Focused data closely matches graded data")
+                print("  GOOD: Focused data closely matches graded data")
     else:
         print(f"\n  Graded validation not found at {VALIDATE_RESULTS_PATH}")
-        print(f"  Run validate_filters.py first to enable 3-way comparison.")
-        print(f"\n  Showing focused results only:")
+        print("  Run validate_filters.py first to enable 3-way comparison.")
+        print("\n  Showing focused results only:")
         print(f"\n  {'Filter':<35} {'Focused HR':>10} {'Eligible':>8}")
         print(f"  {'-'*55}")
         for cfg in configs:

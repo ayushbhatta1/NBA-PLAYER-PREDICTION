@@ -22,7 +22,8 @@ COMBO_STATS = {'pra', 'pr', 'pa', 'ra', 'stl_blk'}
 BASE_STATS = {'pts', 'reb', 'ast', '3pm', 'stl', 'blk'}
 
 # Player trust/blacklist from 484 real Underdog picks
-import json as _json, os as _os
+import json as _json
+import os as _os
 _trust_path = _os.path.join(_os.path.dirname(__file__), 'player_trust.json')
 _TRUST_DATA = {}
 if _os.path.exists(_trust_path):

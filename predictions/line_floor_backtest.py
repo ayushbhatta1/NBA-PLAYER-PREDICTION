@@ -15,7 +15,10 @@ Uses REALISTIC line generation:
 - This naturally creates the inflation we observed in real SGO data
 """
 
-import csv, json, sys, os
+import csv
+import json
+import sys
+import os
 from collections import defaultdict
 from datetime import datetime
 
@@ -27,7 +30,7 @@ def pm(s):
     try:
         if ':' in str(s): p = str(s).split(':'); return float(p[0]) + float(p[1])/60
         return float(s)
-    except: return 0
+    except Exception: return 0
 
 
 def load_players():
@@ -127,7 +130,7 @@ def compute_props(player_games, line_fn):
                     d1 = datetime.strptime(prior[-1]['date'], '%Y-%m-%d')
                     d2 = datetime.strptime(cur['date'], '%Y-%m-%d')
                     rest = (d2-d1).days - 1
-                except: rest = 1
+                except Exception: rest = 1
 
                 mavg = sum(g['mins'] for g in l10)/10
                 pf10 = sum(g['pf'] for g in l10)/10

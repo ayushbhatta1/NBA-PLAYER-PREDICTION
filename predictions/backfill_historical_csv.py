@@ -207,7 +207,7 @@ def main():
 
     elapsed = time.time() - start
     print(f"\n{'='*60}")
-    print(f"  HISTORICAL BACKFILL COMPLETE")
+    print("  HISTORICAL BACKFILL COMPLETE")
     print(f"{'='*60}")
     print(f"  Records: {len(records):,}")
     print(f"  Players: {len(set(r['player'] for r in records)):,}")
@@ -232,7 +232,7 @@ def main():
 
     size_mb = os.path.getsize(OUTPUT_PATH) / (1024*1024)
     print(f"  Saved: {size_mb:.1f} MB")
-    print(f"  Done!")
+    print("  Done!")
 
 
 if __name__ == '__main__':

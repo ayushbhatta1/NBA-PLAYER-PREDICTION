@@ -9,7 +9,10 @@ Specifically testing:
 5. Adaptive bet sizing: Bet more when confidence is highest
 """
 
-import csv, json, sys, os
+import csv
+import json
+import sys
+import os
 from collections import defaultdict
 from datetime import datetime
 
@@ -22,7 +25,7 @@ def pm(s):
     try:
         if ':' in str(s): p = str(s).split(':'); return float(p[0]) + float(p[1])/60
         return float(s)
-    except: return 0
+    except Exception: return 0
 
 def load():
     pg = defaultdict(list)
@@ -86,7 +89,7 @@ def compute(pg, inflation=4):
                     d1 = datetime.strptime(prior[-1]['date'],'%Y-%m-%d')
                     d2 = datetime.strptime(cur['date'],'%Y-%m-%d')
                     rest = (d2-d1).days - 1
-                except: rest = 1
+                except Exception: rest = 1
                 mns = [g['mins'] for g in l10]
                 props.append({
                     'date': cur['date'], 'name': cur['name'], 'stat': stat,
@@ -346,7 +349,7 @@ def main():
     if r3:
         r3.sort(key=lambda r: r['r'], reverse=True)
         print(f"\n{'='*110}")
-        print(f"BEST 3-LEG STRATEGIES")
+        print("BEST 3-LEG STRATEGIES")
         print(f"{'='*110}")
         print(f"{'#':>3} {'Strategy':<50} {'W/L':>12} {'Rate':>7} {'LegHR':>7} {'MaxStr':>7} {'5+':>4} {'10+':>4} {'Skip':>6}")
         for i, r in enumerate(r3[:30]):

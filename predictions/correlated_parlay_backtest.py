@@ -14,7 +14,10 @@ This script:
 5. Tests cross-game but correlated strategies
 """
 
-import csv, json, sys, os
+import csv
+import json
+import sys
+import os
 from collections import defaultdict
 from datetime import datetime
 
@@ -28,7 +31,7 @@ def pm(s):
     try:
         if ':' in str(s): p = str(s).split(':'); return float(p[0]) + float(p[1])/60
         return float(s)
-    except: return 0
+    except Exception: return 0
 
 
 def load_games():
@@ -126,7 +129,7 @@ def compute_game_props(player_games, inflation=4):
                     d1 = datetime.strptime(prior[-1]['date'], '%Y-%m-%d')
                     d2 = datetime.strptime(cur['date'], '%Y-%m-%d')
                     rest = (d2-d1).days - 1
-                except: rest = 1
+                except Exception: rest = 1
 
                 # Win/loss L10
                 l10_wins = sum(1 for g in prior[-10:] if g.get('win'))
@@ -265,7 +268,7 @@ def main():
         })
 
     # Test different game-level filters
-    print(f"\nGame-level predictors of 70%+ under rate:")
+    print("\nGame-level predictors of 70%+ under rate:")
     print(f"  {'Signal':<45} {'70%+ Rate':>12} {'Sample':>8}")
 
     tests = [

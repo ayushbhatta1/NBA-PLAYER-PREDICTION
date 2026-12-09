@@ -3,7 +3,11 @@
 Validate parlay filters on REAL graded data (actual sportsbook lines).
 Exposes data leakage in backfill-only validation.
 """
-import json, os, sys, glob, random
+import json
+import os
+import sys
+import glob
+import random
 from collections import defaultdict
 from itertools import combinations
 from math import comb
@@ -388,7 +392,7 @@ def main():
 
     # Summary: top filters by ind HR (with min 20 picks)
     print(f"\n{'='*70}")
-    print(f"  TOP FILTERS BY INDIVIDUAL HIT RATE (min 20 picks)")
+    print("  TOP FILTERS BY INDIVIDUAL HIT RATE (min 20 picks)")
     print(f"{'='*70}")
     viable = [r for r in results if r['eligible'] >= 20]
     viable.sort(key=lambda x: x['ind_hr'], reverse=True)
@@ -399,7 +403,7 @@ def main():
 
     # Summary: top by 3-leg WR
     print(f"\n{'='*70}")
-    print(f"  TOP FILTERS BY 3-LEG PARLAY WIN RATE (min 10 parlays)")
+    print("  TOP FILTERS BY 3-LEG PARLAY WIN RATE (min 10 parlays)")
     print(f"{'='*70}")
     viable_3 = [r for r in results if r.get('total_3leg', 0) >= 10]
     viable_3.sort(key=lambda x: x['wr_3leg'], reverse=True)
@@ -408,7 +412,7 @@ def main():
 
     # Mathematical ceiling
     print(f"\n{'='*70}")
-    print(f"  MATHEMATICAL CEILING (REAL DATA)")
+    print("  MATHEMATICAL CEILING (REAL DATA)")
     print(f"{'='*70}")
     if viable:
         best_hr = max(r['ind_hr'] for r in viable)
@@ -418,9 +422,9 @@ def main():
         print(f"  For 80% 2-leg need: {0.80**0.5:.1%} per leg")
         print(f"  For 80% 3-leg need: {0.80**(1/3):.1%} per leg")
         if best_hr >= 0.93:
-            print(f"\n  3-leg 80% is ACHIEVABLE on real data!")
+            print("\n  3-leg 80% is ACHIEVABLE on real data!")
         elif best_hr >= 0.894:
-            print(f"\n  2-leg 80% is ACHIEVABLE, 3-leg 80% needs tighter filters")
+            print("\n  2-leg 80% is ACHIEVABLE, 3-leg 80% needs tighter filters")
         else:
             print(f"\n  80% parlay WR NOT achievable at {best_hr:.1%} per-leg HR")
             print(f"  Best realistic 2-leg: {best_hr**2:.1%}")
@@ -430,9 +434,9 @@ def main():
 
     # Data leakage check
     print(f"\n{'='*70}")
-    print(f"  DATA LEAKAGE DETECTION")
+    print("  DATA LEAKAGE DETECTION")
     print(f"{'='*70}")
-    print(f"  The GOLDEN filter claims 93.6% HR on backfill data.")
+    print("  The GOLDEN filter claims 93.6% HR on backfill data.")
     golden = next((r for r in results if r['name'] == 'GOLDEN balanced'), None)
     if golden and golden['eligible'] > 0:
         print(f"  On REAL graded data: {golden['ind_hr']:.1%} HR ({golden['eligible']} picks)")
@@ -443,10 +447,10 @@ def main():
         elif delta > 0.05:
             print(f"  LIKELY DATA LEAKAGE -- backfill inflates HR by {delta:.1%}")
         else:
-            print(f"  Minimal delta -- filter may generalize")
+            print("  Minimal delta -- filter may generalize")
     else:
-        print(f"  GOLDEN filter found 0 qualifying picks on real data")
-        print(f"  This means the filter exploits backfill-specific patterns")
+        print("  GOLDEN filter found 0 qualifying picks on real data")
+        print("  This means the filter exploits backfill-specific patterns")
 
     # Save results
     output = {

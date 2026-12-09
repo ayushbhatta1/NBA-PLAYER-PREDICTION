@@ -1085,7 +1085,7 @@ def parlay_reasoning_engine(results, GAMES, max_workers=None):
 
     # ── PRINT LEG EVALUATIONS ──
     leg_verdicts.sort(key=lambda x: x['confidence'], reverse=True)
-    print(f"\n  LEG EVALUATIONS (top candidates):")
+    print("\n  LEG EVALUATIONS (top candidates):")
     for v in leg_verdicts:
         worthy = "YES" if v['parlay_worthy'] else "NO"
         print(f"    [{v['confidence']:3d}%] {worthy:3s} | {v['player']:20s} {v['stat'].upper():4s} "
@@ -1096,7 +1096,7 @@ def parlay_reasoning_engine(results, GAMES, max_workers=None):
             print(f"         - {r[:80]}")
 
     # ── PRINT CROSS-ANALYSIS ──
-    print(f"\n  CROSS-ANALYSIS:")
+    print("\n  CROSS-ANALYSIS:")
     for v in cross_verdicts:
         agent_name = v.get('agent', '?')
         if v.get('issues'):
@@ -1111,7 +1111,7 @@ def parlay_reasoning_engine(results, GAMES, max_workers=None):
             print(f"    [{agent_name}] {v['summary']}")
 
     # ── PRINT STRATEGY ALTERNATIVES ──
-    print(f"\n  STRATEGY PARLAYS:")
+    print("\n  STRATEGY PARLAYS:")
     for v in strategy_verdicts:
         agent_name = v.get('agent', '?')
         print(f"\n    [{agent_name}] {v.get('strategy', '')}")
@@ -1250,8 +1250,8 @@ def main():
 
     print("=" * 60)
     print(f"  NBA PROP ANALYSIS — {date_str}")
-    print(f"  Pipeline v15 (Arena Ensemble + Matchup Scanner + NEXUS Primary)")
-    print(f"  Auto research agents | No manual context needed")
+    print("  Pipeline v15 (Arena Ensemble + Matchup Scanner + NEXUS Primary)")
+    print("  Auto research agents | No manual context needed")
     print("=" * 60)
 
     # ═══ PHASE 1: PARALLEL RESEARCH AGENTS ═══
@@ -1280,9 +1280,9 @@ def main():
                 break
 
     if not board_path or not os.path.exists(board_path):
-        print(f"\n[ERROR] No parsed board found. Provide path as 2nd argument.")
+        print("\n[ERROR] No parsed board found. Provide path as 2nd argument.")
         print(f"  Tried: /tmp/parsed_board.json, predictions/{date_str}/{date_str}_parsed_board.json")
-        print(f"\n  Research saved — run again with board path when ready.")
+        print("\n  Research saved — run again with board path when ready.")
         # Still save the generated runner code
         code = generate_runner_code(GAMES, date_str)
         code_path = os.path.join(os.path.dirname(__file__), date_str, f"{date_str}_games_code.py")
@@ -1513,7 +1513,7 @@ def main():
     print(f"{'='*60}")
 
     print(f"\n{'='*60}")
-    print(f"  PRIMARY PICKS (Engine v1.2 — Validated UNDER Bias)")
+    print("  PRIMARY PICKS (Engine v1.2 — Validated UNDER Bias)")
     print(f"{'='*60}")
     for pname, parlay in engine_parlays.items():
         if pname == 'day_signal':
@@ -1544,7 +1544,7 @@ def main():
     primary_parlays = _nexus_to_primary(nexus_parlays)
 
     print(f"\n{'='*60}")
-    print(f"  NEXUS SECONDARY (Multi-Agent Consensus — shadow)")
+    print("  NEXUS SECONDARY (Multi-Agent Consensus — shadow)")
     print(f"{'='*60}")
     for pname, parlay in primary_parlays.items():
         print(f"\n  {parlay['name']}:")
@@ -1563,7 +1563,7 @@ def main():
     triple_safe = build_triple_safe(filtered_results)
 
     print(f"\n{'='*60}")
-    print(f"  TRIPLE-SAFE (3 independent SAFE parlays — 98.9% at-least-1 rate)")
+    print("  TRIPLE-SAFE (3 independent SAFE parlays — 98.9% at-least-1 rate)")
     print(f"{'='*60}")
     for pname, parlay in triple_safe.items():
         print(f"\n  {parlay['name']}:")
@@ -1642,7 +1642,7 @@ def main():
         })
 
     print(f"  Total shadow parlays: {len(shadow_parlays)} ({len(shadow_parlays) - len(nexus_shadows)} engine + {len(nexus_shadows)} NEXUS)")
-    print(f"  Leaderboard tracked at shadow_parlay_tracker.json")
+    print("  Leaderboard tracked at shadow_parlay_tracker.json")
 
     # ═══ GAME LOCKS ═══
     game_locks = build_game_locks(results)
@@ -1792,4 +1792,6 @@ def main():
 
 
 if __name__ == '__main__':
+    from config import configure_logging
+    configure_logging()  # library modules (e.g. sgo_client) report via logging
     results, parlays = main()

@@ -192,7 +192,7 @@ def train_and_evaluate(use_historical=True):
     """Train CatBoost on all data, run walk-forward CV, save."""
     print("=" * 60)
     print(f"  CatBoost — Training {'(+historical)' if use_historical else '(graded only)'}")
-    print(f"  iterations=500, depth=6, lr=0.05, l2_leaf_reg=3")
+    print("  iterations=500, depth=6, lr=0.05, l2_leaf_reg=3")
     print("=" * 60)
 
     if use_historical:
@@ -354,7 +354,7 @@ def main():
 
     elif command == 'eval':
         print("=" * 60)
-        print(f"  CatBoost — Evaluation Only")
+        print("  CatBoost — Evaluation Only")
         print("=" * 60)
 
         if use_historical:

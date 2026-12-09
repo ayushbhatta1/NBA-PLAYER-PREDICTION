@@ -8,7 +8,11 @@ Usage:
     python3 predictions/backtesting/auto_optimize.py
     python3 predictions/backtesting/auto_optimize.py --graded-only  # skip backfill, validate only
 """
-import json, os, sys, time, random
+import json
+import os
+import sys
+import time
+import random
 import numpy as np
 from collections import defaultdict
 from itertools import product
@@ -513,7 +517,7 @@ def run_coarse_grid(by_date, dates_sorted, configs, max_parlays=500, full_dates=
 def cross_validate_on_graded(top_configs):
     """Load real graded data and validate each config against it."""
     print(f"\n{'='*60}")
-    print(f"  CROSS-VALIDATION ON REAL GRADED DATA")
+    print("  CROSS-VALIDATION ON REAL GRADED DATA")
     print(f"{'='*60}")
 
     # Load graded data
@@ -629,7 +633,7 @@ def build_comparison_table(backfill_results, graded_results):
     graded_map = {config_name(r['config']): r for r in graded_results}
 
     print(f"\n{'='*60}")
-    print(f"  BACKFILL vs GRADED COMPARISON")
+    print("  BACKFILL vs GRADED COMPARISON")
     print(f"{'='*60}")
     print(f"  {'Name':<40} {'BF-3leg':>8} {'GR-3leg':>8} {'Delta':>7} {'GR-HR':>7} {'Vol/d':>6}")
     print(f"  {'-'*80}")
@@ -780,14 +784,14 @@ def main():
     if not graded_only:
         # ── Load backfill data ──
         print(f"\n{'='*60}")
-        print(f"  AUTO-OPTIMIZER: SYSTEMATIC GRID SEARCH")
+        print("  AUTO-OPTIMIZER: SYSTEMATIC GRID SEARCH")
         print(f"{'='*60}")
 
         all_records, by_date, dates_sorted = load_all_data()
 
         # ── Round 1: Coarse grid ──
         print(f"\n{'='*60}")
-        print(f"  ROUND 1: COARSE GRID SEARCH")
+        print("  ROUND 1: COARSE GRID SEARCH")
         print(f"{'='*60}")
 
         coarse_configs = generate_coarse_grid()
@@ -800,7 +804,7 @@ def main():
 
         # ── Round 2: Refinement ──
         print(f"\n{'='*60}")
-        print(f"  ROUND 2: REFINEMENT OF TOP 10")
+        print("  ROUND 2: REFINEMENT OF TOP 10")
         print(f"{'='*60}")
 
         refine_configs = generate_refinement_grid(top_configs_r1, n=10)
@@ -814,7 +818,7 @@ def main():
 
         # ── Round 3: Compound filters ──
         print(f"\n{'='*60}")
-        print(f"  ROUND 3: COMPOUND FILTERS ON TOP 5")
+        print("  ROUND 3: COMPOUND FILTERS ON TOP 5")
         print(f"{'='*60}")
 
         compound_configs = generate_compound_grid(top_configs_r2, n=5)
@@ -844,7 +848,7 @@ def main():
 
     # ── Round 4: Cross-validate on graded data ──
     print(f"\n{'='*60}")
-    print(f"  ROUND 4: CROSS-VALIDATION ON GRADED DATA")
+    print("  ROUND 4: CROSS-VALIDATION ON GRADED DATA")
     print(f"{'='*60}")
 
     # Take top 30 from backfill for cross-validation
@@ -927,7 +931,7 @@ def main():
     # ── Final summary ──
     total_time = time.time() - start_time
     print(f"\n{'='*60}")
-    print(f"  AUTO-OPTIMIZER COMPLETE")
+    print("  AUTO-OPTIMIZER COMPLETE")
     print(f"{'='*60}")
     print(f"  Total runtime: {total_time:.0f}s ({total_time/60:.1f}min)")
     print(f"  Configs tested: {len(all_backfill_results)}")

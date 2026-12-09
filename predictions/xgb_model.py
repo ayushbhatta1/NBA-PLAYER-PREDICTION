@@ -568,7 +568,7 @@ def collect_backfill_data(sample_cap=999999999):
     """
     if not os.path.exists(BACKFILL_PATH):
         print(f"  No backfill data at {BACKFILL_PATH}")
-        print(f"  Run: python3 predictions/backfill_training_data.py")
+        print("  Run: python3 predictions/backfill_training_data.py")
         return []
 
     with open(BACKFILL_PATH) as f:
@@ -613,7 +613,7 @@ def collect_sgo_backfill_data(sample_cap=999999999):
     """
     if not os.path.exists(SGO_BACKFILL_PATH):
         print(f"  No SGO backfill data at {SGO_BACKFILL_PATH}")
-        print(f"  Run: python3 predictions/backfill_sgo_box_scores.py")
+        print("  Run: python3 predictions/backfill_sgo_box_scores.py")
         return []
 
     with open(SGO_BACKFILL_PATH) as f:
@@ -658,7 +658,7 @@ def collect_10yr_data(sample_cap=500000):
     2.9M records — pre-samples during load to avoid OOM on large files."""
     if not os.path.exists(HISTORICAL_10YR_PATH):
         print(f"  No 10yr data at {HISTORICAL_10YR_PATH}")
-        print(f"  Run: python3 predictions/backfill_historical_csv.py")
+        print("  Run: python3 predictions/backfill_historical_csv.py")
         return []
 
     file_size_gb = os.path.getsize(HISTORICAL_10YR_PATH) / 1e9
@@ -1231,7 +1231,7 @@ def _build_calibration_map(folds, X, y, dates, sample_weights, sources, params):
             })
 
     if cal_map:
-        print(f"\n  Calibration Map (raw_prob → actual_hit_rate):")
+        print("\n  Calibration Map (raw_prob → actual_hit_rate):")
         for b in cal_map:
             bar = '#' * int(b['actual_hr'] * 30)
             print(f"    [{b['bin_low']:.1f}-{b['bin_high']:.1f}] raw={b['raw_avg']:.3f} → actual={b['actual_hr']:.3f} (n={b['n']:3d}) {bar}")
@@ -1465,7 +1465,7 @@ def print_report(metadata):
     print(f"  Dates: {', '.join(metadata['unique_dates'])}")
 
     if metadata.get('cv_avg_auc') is not None:
-        print(f"\n  Walk-Forward CV:")
+        print("\n  Walk-Forward CV:")
         print(f"    Average AUC:      {metadata['cv_avg_auc']:.3f}")
         print(f"    Average Accuracy: {metadata['cv_avg_accuracy']:.3f}")
 
@@ -1475,7 +1475,7 @@ def print_report(metadata):
             print(f"    {fold['test_date']}: AUC={fold['auc']:.3f} Acc={fold['accuracy']:.3f} "
                   f"Top10%={top} Bot10%={bot} (N={fold['test_size']})")
 
-    print(f"\n  Top Features:")
+    print("\n  Top Features:")
     for name, imp in metadata.get('top_features', []):
         bar = "█" * int(imp * 200)
         print(f"    {name:25s} {imp:.4f} {bar}")
@@ -1513,7 +1513,7 @@ def main():
 
         if use_precomputed and os.path.exists(precomputed_path):
             print("=" * 60)
-            print(f"  XGBoost Prop Classifier — Training on ALL pre-computed data")
+            print("  XGBoost Prop Classifier — Training on ALL pre-computed data")
             print("=" * 60)
 
             data = np.load(precomputed_path, allow_pickle=True)
@@ -1644,14 +1644,14 @@ def main():
         with_prob = [r for r in results if 'xgb_prob' in r]
         with_prob.sort(key=lambda r: r['xgb_prob'], reverse=True)
 
-        print(f"\n  Top 10 (highest xgb_prob):")
+        print("\n  Top 10 (highest xgb_prob):")
         for r in with_prob[:10]:
             print(f"    {r['xgb_prob']:.3f}  {r.get('tier','?'):1s}  "
                   f"{r['player']:20s} {r.get('stat',''):5s} "
                   f"{r.get('direction',''):5s} {r.get('line',0):.1f}  "
                   f"L10 HR={r.get('l10_hit_rate',0)}%")
 
-        print(f"\n  Bottom 10 (lowest xgb_prob):")
+        print("\n  Bottom 10 (lowest xgb_prob):")
         for r in with_prob[-10:]:
             print(f"    {r['xgb_prob']:.3f}  {r.get('tier','?'):1s}  "
                   f"{r['player']:20s} {r.get('stat',''):5s} "
@@ -1693,16 +1693,16 @@ def main():
             stat = r.get('stat', '')
             hit_by_stat.setdefault(stat, []).append(1 if r.get('_hit_label') else 0)
 
-        print(f"\n  By season:")
+        print("\n  By season:")
         for s in sorted(season_counts):
             print(f"    {s}: {season_counts[s]:,}")
 
-        print(f"\n  By stat:")
+        print("\n  By stat:")
         for s in sorted(stat_counts):
             hr = np.mean(hit_by_stat[s]) * 100 if s in hit_by_stat else 0
             print(f"    {s:5s}: {stat_counts[s]:>7,}  (hit rate: {hr:.1f}%)")
 
-        print(f"\n  By direction:")
+        print("\n  By direction:")
         for d in sorted(dir_counts):
             print(f"    {d}: {dir_counts[d]:,}")
 
@@ -1833,12 +1833,12 @@ def main():
 
         best = study.best_trial
         print(f"\n{'='*60}")
-        print(f"  TUNING RESULTS")
+        print("  TUNING RESULTS")
         print(f"{'='*60}")
         print(f"  Baseline AUC:  {baseline_auc:.4f}")
         print(f"  Best AUC:      {best.value:.4f}  ({best.value - baseline_auc:+.4f})")
         print(f"  Improvement:   {(best.value - baseline_auc) / baseline_auc * 100:+.2f}%")
-        print(f"\n  Best hyperparameters:")
+        print("\n  Best hyperparameters:")
         for key, val in sorted(best.params.items()):
             old_val = baseline_params.get(key, '?')
             changed = ''
@@ -1848,7 +1848,7 @@ def main():
             print(f"    {key:25s} = {val}{changed}")
 
         # Show top 5 trials
-        print(f"\n  Top 5 trials:")
+        print("\n  Top 5 trials:")
         for t in sorted(study.trials, key=lambda t: t.value if t.value else 0, reverse=True)[:5]:
             print(f"    Trial {t.number:3d}: AUC={t.value:.4f}  depth={t.params['max_depth']} lr={t.params['learning_rate']:.4f} n_est={t.params['n_estimators']}")
 
@@ -1868,10 +1868,10 @@ def main():
 
         # Ask to apply
         if best.value > baseline_auc:
-            print(f"\n  To apply tuned params and retrain:")
-            print(f"    python3 predictions/xgb_model.py train --tuned")
+            print("\n  To apply tuned params and retrain:")
+            print("    python3 predictions/xgb_model.py train --tuned")
         else:
-            print(f"\n  Tuned params did NOT beat baseline. Current params are better.")
+            print("\n  Tuned params did NOT beat baseline. Current params are better.")
 
     else:
         print(f"Unknown command: {command}")

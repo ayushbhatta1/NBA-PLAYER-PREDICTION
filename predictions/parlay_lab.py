@@ -701,7 +701,7 @@ def generate_mega_strategies():
 def run_lab(top_n=30, min_days=5):
     """Run the full parlay lab."""
     print(f"{'=' * 70}")
-    print(f"  PARLAY LAB — Brute-Force Backtest")
+    print("  PARLAY LAB — Brute-Force Backtest")
     print(f"{'=' * 70}")
 
     all_props = load_all_graded()
@@ -754,7 +754,7 @@ def run_lab(top_n=30, min_days=5):
 
     # Show day-by-day for top 5
     print(f"\n{'=' * 70}")
-    print(f"  TOP 5 — Day-by-Day Breakdown")
+    print("  TOP 5 — Day-by-Day Breakdown")
     print(f"{'=' * 70}")
     for i, r in enumerate(results[:5]):
         print(f"\n  #{i+1}: {r['name']}")

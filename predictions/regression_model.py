@@ -144,7 +144,7 @@ def collect_regression_data():
     # 4. SGO backfill -- same issue, no actual stored
     # Skip.
 
-    print(f"\n  Regression data summary:")
+    print("\n  Regression data summary:")
     for src, cnt in sorted(source_counts.items()):
         print(f"    {src}: {cnt:,}")
     print(f"    TOTAL: {len(all_records):,}")
@@ -183,7 +183,7 @@ def engineer_regression_features(records):
     y_actual = np.array([r['_actual_value'] for r in records], dtype=np.float64)
     stats = [r.get('stat', 'pts') for r in records]
 
-    print(f"  Regression target stats:")
+    print("  Regression target stats:")
     print(f"    Mean actual: {y_actual.mean():.2f}")
     print(f"    Median actual: {np.median(y_actual):.2f}")
     print(f"    Std actual: {y_actual.std():.2f}")
@@ -319,7 +319,7 @@ def walk_forward_cv_regression(X, y, dates, stats, sample_weights=None, sources=
 
     # Per-stat residual std (used for derived OVER/UNDER probability)
     residual_stds = {}
-    print(f"\n    Per-stat residual std (for probability derivation):")
+    print("\n    Per-stat residual std (for probability derivation):")
     for group, resids in sorted(all_residuals.items()):
         resids = np.array(resids)
         std = float(np.std(resids))
@@ -738,14 +738,14 @@ def compare_probs():
             reg_only += 1
 
     total = len(all_records)
-    print(f"\n  Overall accuracy:")
+    print("\n  Overall accuracy:")
     print(f"    Regression-derived:  {reg_correct}/{total} = {reg_correct/total:.1%}")
     if both_have > 0:
         print(f"    Classification:      {cls_correct}/{both_have} = {cls_correct/both_have:.1%}")
     print(f"    Records with both:   {both_have}")
 
     # Per-stat breakdown
-    print(f"\n  Per-stat regression performance:")
+    print("\n  Per-stat regression performance:")
     print(f"    {'Stat':6s} {'MAE':>6s} {'Reg Acc':>8s} {'Cls Acc':>8s} {'N':>5s} {'Avg|Margin|':>12s}")
     for stat_type in sorted(stat_metrics.keys()):
         m = stat_metrics[stat_type]
@@ -757,7 +757,7 @@ def compare_probs():
         print(f"    {stat_type:6s} {mae:6.2f} {reg_acc:8.1%} {cls_acc:8.1%} {m['total']:5d} {avg_margin:12.2f}")
 
     # Calibration: binned accuracy
-    print(f"\n  Regression-derived probability calibration:")
+    print("\n  Regression-derived probability calibration:")
     print(f"    {'Bin':>5s} {'Actual HR':>10s} {'N':>6s}")
     for bin_key in sorted(reg_bins.keys()):
         b = reg_bins[bin_key]
@@ -766,7 +766,7 @@ def compare_probs():
             print(f"    {bin_key:.1f}   {hr:10.1%} {b['total']:6d}")
 
     if cls_bins:
-        print(f"\n  Classification probability calibration:")
+        print("\n  Classification probability calibration:")
         print(f"    {'Bin':>5s} {'Actual HR':>10s} {'N':>6s}")
         for bin_key in sorted(cls_bins.keys()):
             b = cls_bins[bin_key]
@@ -775,7 +775,7 @@ def compare_probs():
                 print(f"    {bin_key:.1f}   {hr:10.1%} {b['total']:6d}")
 
     # Margin analysis: do large regression margins predict better?
-    print(f"\n  Margin analysis (does |reg_margin| predict accuracy?):")
+    print("\n  Margin analysis (does |reg_margin| predict accuracy?):")
     margin_bins = defaultdict(lambda: {'correct': 0, 'total': 0})
     for r, pred in zip(all_records, y_pred):
         actual = r['_actual_value']
@@ -832,7 +832,7 @@ def print_report(metadata):
         print(f"  Sources: {', '.join(f'{k}={v:,}' for k, v in sorted(src.items()))}")
 
     if metadata.get('cv_avg_mae') is not None:
-        print(f"\n  Walk-Forward CV:")
+        print("\n  Walk-Forward CV:")
         print(f"    Average MAE:  {metadata['cv_avg_mae']:.3f}")
         print(f"    Average RMSE: {metadata['cv_avg_rmse']:.3f}")
         print(f"    Average R2:   {metadata['cv_avg_r2']:.4f}")
@@ -844,7 +844,7 @@ def print_report(metadata):
     # Per-stat residual std
     stds = metadata.get('residual_stds_cv', metadata.get('residual_stds_train', {}))
     if stds:
-        print(f"\n  Residual Std by Stat (for probability derivation):")
+        print("\n  Residual Std by Stat (for probability derivation):")
         for group in sorted(stds.keys()):
             if group.startswith('_'):
                 continue
@@ -854,7 +854,7 @@ def print_report(metadata):
             g = stds['_global']
             print(f"    {'GLOBAL':6s}: std={g['std']:.2f} (n={g['n']})")
 
-    print(f"\n  Top Features (importance):")
+    print("\n  Top Features (importance):")
     for name, imp in metadata.get('top_features', [])[:15]:
         bar = '#' * int(imp * 200)
         print(f"    {name:30s} {imp:.5f} {bar}")
@@ -915,7 +915,7 @@ def main():
         # Sort by confidence (absolute margin / line)
         with_pred.sort(key=lambda r: abs(r.get('reg_margin', 0)), reverse=True)
 
-        print(f"\n  Top 15 by predicted margin (largest |predicted - line|):")
+        print("\n  Top 15 by predicted margin (largest |predicted - line|):")
         print(f"  {'Player':20s} {'Stat':5s} {'Line':>6s} {'Pred':>6s} {'Margin':>7s} "
               f"{'OvProb':>7s} {'Dir':>5s} {'Tier':>4s}")
         print(f"  {'-'*20} {'-'*5} {'-'*6} {'-'*6} {'-'*7} {'-'*7} {'-'*5} {'-'*4}")
@@ -932,7 +932,7 @@ def main():
                   f"{over_prob:7.1%} {direction:>5s} {tier:>4s}")
 
         # Print favored picks: where regression strongly agrees with direction
-        print(f"\n  Strongest regression signals (margin aligns with direction):")
+        print("\n  Strongest regression signals (margin aligns with direction):")
         favored = []
         for r in with_pred:
             margin = r.get('reg_margin', 0)

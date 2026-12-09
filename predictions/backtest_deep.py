@@ -38,7 +38,7 @@ def parse_minutes(mins_str):
             parts = str(mins_str).split(':')
             return float(parts[0]) + float(parts[1]) / 60
         return float(mins_str)
-    except: return 0
+    except Exception: return 0
 
 
 def compute_features(games, stat_fn, line):
@@ -246,14 +246,14 @@ def main():
     print(f"DEEP BACKTEST: {processed:,} base props")
     
     # 1. Fine-grained confidence score UNDER rates
-    print(f"\n=== CONFIDENCE SCORE UNDER HR (integer buckets) ===")
+    print("\n=== CONFIDENCE SCORE UNDER HR (integer buckets) ===")
     for cs in sorted(conf_buckets.keys()):
         u, t = conf_buckets[cs]
         if t >= 100:
             print(f"  conf={cs:+3d}: {u}/{t:>7,} = {u/t:.1%}")
     
     # 2. By stat type
-    print(f"\n=== CONF SCORE UNDER HR BY STAT (S-tier only, conf>=5) ===")
+    print("\n=== CONF SCORE UNDER HR BY STAT (S-tier only, conf>=5) ===")
     for stat in test_stats:
         total_u = total_t = 0
         for cs, (u, t) in stat_conf[stat].items():
@@ -263,7 +263,7 @@ def main():
             print(f"  {stat:5s}: {total_u}/{total_t:>6,} = {total_u/total_t:.1%}")
     
     # 3. Line inflation effect on tier accuracy
-    print(f"\n=== LINE INFLATION EFFECT (simulates sportsbook markup) ===")
+    print("\n=== LINE INFLATION EFFECT (simulates sportsbook markup) ===")
     print(f"  {'Inflation':>10} {'S-tier':>12} {'A-tier':>12} {'B-tier':>12} {'C+':>12}")
     for inf in [0, 2, 4, 6, 8]:
         parts = []
@@ -307,7 +307,7 @@ def main():
 
         print(f"\n=== {label} ===")
         print(f"  TOTAL: {parlay_wins}/{parlay_total} = {parlay_wins/max(parlay_total,1):.1%} ({total_legs_hit}/{total_legs} = {total_legs_hit/max(total_legs,1):.1%} legs)")
-        print(f"\n  By year:")
+        print("\n  By year:")
         for year in sorted(yearly_results.keys()):
             w, t = yearly_results[year]
             print(f"    {year}: {w}/{t} = {w/max(t,1):.1%}")
@@ -315,7 +315,7 @@ def main():
 
     w1, t1 = run_parlay_sim(daily_picks, "PARLAY SIM: WITH AWAY BONUS (conf_score + 0.5 for away games)")
     w2, t2 = run_parlay_sim(daily_picks_no_away, "PARLAY SIM: WITHOUT AWAY BONUS (baseline)")
-    print(f"\n=== COMPARISON ===")
+    print("\n=== COMPARISON ===")
     r1 = w1/max(t1,1)*100; r2 = w2/max(t2,1)*100
     print(f"  WITH away bonus:    {w1}/{t1} = {r1:.1f}%")
     print(f"  WITHOUT away bonus: {w2}/{t2} = {r2:.1f}%")

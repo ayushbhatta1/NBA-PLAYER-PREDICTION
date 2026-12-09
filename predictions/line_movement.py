@@ -506,7 +506,7 @@ def _print_edges_report(date_str, edges_only=False, min_books=3):
 
     # ─── OUTLIER BOOKS ───
     print(f"\n{'─' * 72}")
-    print(f"  OUTLIER BOOK FREQUENCY")
+    print("  OUTLIER BOOK FREQUENCY")
     print(f"{'─' * 72}")
 
     outlier_counts = defaultdict(int)
@@ -556,7 +556,7 @@ def _print_board_edges(date_str, board_path, min_books=3):
 
     # Show top edges
     print(f"\n{'─' * 72}")
-    print(f"  STRONGEST EDGES")
+    print("  STRONGEST EDGES")
     print(f"{'─' * 72}")
 
     for i, e in enumerate(edges[:30]):

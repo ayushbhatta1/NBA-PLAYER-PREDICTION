@@ -581,7 +581,7 @@ def train_meta(records=None):
         return None, None
 
     # Phase 1: Train isotonic calibrators for each base model
-    print(f"\n  Phase 1: Base model isotonic calibration")
+    print("\n  Phase 1: Base model isotonic calibration")
     calibrators = _train_base_calibrators(records)
     print(f"  Calibrated {len(calibrators)}/{len(BASE_MODEL_NAMES)} base models")
 
@@ -990,7 +990,7 @@ def eval_meta(records=None):
     print(f"  Meta-learner vs 0.6/0.4 blend: {'+' if imp_vs_blend >= 0 else ''}{imp_vs_blend:.4f} AUC")
 
     # Per-date breakdown
-    print(f"\n  Per-Date AUC Breakdown:")
+    print("\n  Per-Date AUC Breakdown:")
     print(f"  {'Date':15s} {'N':>5s} {'XGB':>8s} {'Blend':>8s} {'Meta':>8s} {'Winner':>10s}")
     print(f"  {'-'*55}")
 
@@ -1035,7 +1035,7 @@ def show_weights():
     # Show calibrator info
     cal_info = meta.get('calibrators', {})
     if cal_info:
-        print(f"\n  Isotonic Calibrators:")
+        print("\n  Isotonic Calibrators:")
         for name, info in cal_info.items():
             print(f"    {name}: {info.get('n_points', '?')} calibration points")
 
@@ -1062,7 +1062,7 @@ def show_weights():
     print(f"\n  {'intercept':25s} {intercept:>+8.4f}")
 
     # Trust allocation summary for all 7 base models
-    print(f"\n  Base Model Trust Allocation:")
+    print("\n  Base Model Trust Allocation:")
     print(f"  {'-'*55}")
 
     model_weights = {}
@@ -1085,12 +1085,12 @@ def show_weights():
     # Sim + reg_margin
     sim_w = weights.get('sim_prob', 0)
     reg_w = weights.get('reg_margin', 0)
-    print(f"\n  Auxiliary Signals:")
+    print("\n  Auxiliary Signals:")
     print(f"    sim_prob:     coef={sim_w:+.4f}")
     print(f"    reg_margin:   coef={reg_w:+.4f}")
 
     # Context feature summary
-    print(f"\n  Context Feature Effects:")
+    print("\n  Context Feature Effects:")
     context_features = ['tier_ordinal', 'direction_binary', 'is_combo', 'abs_gap',
                         'stat_ordinal', 'l10_hit_rate', 'l10_std']
     for feat in context_features:
@@ -1098,7 +1098,7 @@ def show_weights():
         print(f"    {feat:25s} {coef:>+8.4f}")
 
     # Ensemble agreement features
-    print(f"\n  Agreement/Disagreement Signals:")
+    print("\n  Agreement/Disagreement Signals:")
     agree_features = ['xgb_mlp_agree', 'tree_agree', 'all_agree',
                       'model_std', 'models_above_50']
     for feat in agree_features:

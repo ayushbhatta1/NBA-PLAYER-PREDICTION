@@ -687,12 +687,12 @@ def render_confusion_matrix(cm_data):
         lines.append(f"  │ Actual {label:<5s}          {under:>7d} {over:>7d}")
     lines.append(f"  │ MCC: {overall['mcc']:+.4f}  "
                  f"(+1=perfect, 0=random, -1=inverse)")
-    lines.append(f"  │")
+    lines.append("  │")
 
     # Per-direction
     by_dir = cm_data.get("by_direction", {})
     if by_dir:
-        lines.append(f"  │ By Direction:")
+        lines.append("  │ By Direction:")
         for d in ("OVER", "UNDER"):
             if d in by_dir:
                 dd = by_dir[d]
@@ -704,8 +704,8 @@ def render_confusion_matrix(cm_data):
     # Margin analysis
     margin = overall.get("margin_analysis", {})
     if margin:
-        lines.append(f"  │")
-        lines.append(f"  │ By Margin (distance from line):")
+        lines.append("  │")
+        lines.append("  │ By Margin (distance from line):")
         for bucket in ["0-1 (razor)", "1-3 (close)", "3-6 (clear)", "6+ (blowout)"]:
             if bucket in margin:
                 m = margin[bucket]
@@ -718,8 +718,8 @@ def render_confusion_matrix(cm_data):
     # Per-tier matrix
     by_tier = cm_data.get("by_tier", {})
     if by_tier:
-        lines.append(f"  │")
-        lines.append(f"  │ By Tier:        HIT  MISS   Acc    MCC")
+        lines.append("  │")
+        lines.append("  │ By Tier:        HIT  MISS   Acc    MCC")
         for tier in ["S", "A", "B", "C", "D", "F"]:
             if tier in by_tier:
                 t = by_tier[tier]
@@ -728,7 +728,7 @@ def render_confusion_matrix(cm_data):
                     f"{t['accuracy']:.1%}  {t['mcc']:+.3f}"
                 )
 
-    lines.append(f"  └────────────────────────────────────────────────────────────┘")
+    lines.append("  └────────────────────────────────────────────────────────────┘")
     return "\n".join(lines)
 
 
@@ -1527,7 +1527,7 @@ def _print_report(date_str, metrics):
     overall = cls.get("overall", {})
     mf1 = metrics["macro_f1"]
 
-    print(f"\n  ┌─ CLASSIFICATION ─────────────────────────────────────────────┐")
+    print("\n  ┌─ CLASSIFICATION ─────────────────────────────────────────────┐")
     print(f"  │ Accuracy:  {overall.get('accuracy', 0):.1%}  ({overall.get('hits', 0)}/{overall.get('n', 0)})")
     print(f"  │ OVER F1:  {overall.get('f1', 0):.4f}")
     print(f"  │ Macro F1:  {mf1.get('macro_f1', 0):.4f}  (averaged across outcome directions)")
@@ -1545,17 +1545,17 @@ def _print_report(date_str, metrics):
     # Per-stat F1
     stat_f1 = mf1.get("per_stat", {})
     if stat_f1:
-        print(f"  │")
-        print(f"  │ Per-Stat F1:")
+        print("  │")
+        print("  │ Per-Stat F1:")
         for stat, info in sorted(stat_f1.items(), key=lambda x: x[1]["f1"], reverse=True):
             bar = "#" * int(info["f1"] * 20)
             print(f"  │   {stat:5s}: F1={info['f1']:.3f}  acc={info['accuracy']:.1%}  n={info['n']:3d}  {bar}")
-    print(f"  └────────────────────────────────────────────────────────────────┘")
+    print("  └────────────────────────────────────────────────────────────────┘")
 
     # ── Section 2: Probabilistic ──
     prob = metrics.get("probabilistic", {})
     if prob:
-        print(f"\n  ┌─ PROBABILISTIC (lower Brier/LogLoss = better, higher AUC = better) ┐")
+        print("\n  ┌─ PROBABILISTIC (lower Brier/LogLoss = better, higher AUC = better) ┐")
         print(f"  │ {'Model':<12s} {'Brier':>7s} {'Skill':>7s} {'LogLoss':>8s} {'AUC':>6s}  {'N':>5s}  │")
         print(f"  │ {'-'*12} {'-'*7} {'-'*7} {'-'*8} {'-'*6}  {'-'*5}  │")
 
@@ -1568,16 +1568,16 @@ def _print_report(date_str, metrics):
                 f"  │ {model:<12s} {m['brier_score']:>7.4f} {skill_pct:>7s} "
                 f"{m['log_loss']:>8.4f} {m['roc_auc']:>6.3f}  {m['n']:>5d}  │"
             )
-        print(f"  └────────────────────────────────────────────────────────────────────┘")
+        print("  └────────────────────────────────────────────────────────────────────┘")
 
     # ── Section 3: Calibration ──
     cal = metrics.get("calibration", {})
     if cal and "ece" in cal:
-        print(f"\n  ┌─ CALIBRATION ──────────────────────────────────────────────┐")
+        print("\n  ┌─ CALIBRATION ──────────────────────────────────────────────┐")
         print(f"  │ ECE (Expected Calibration Error): {cal['ece']:.4f}")
         print(f"  │ MCE (Maximum Calibration Error):  {cal['mce']:.4f}")
         print(f"  │ Model: {cal.get('model', 'ensemble_prob')}")
-        print(f"  │")
+        print("  │")
 
         bins = cal.get("bins", [])
         if bins:
@@ -1592,25 +1592,25 @@ def _print_report(date_str, metrics):
                     f"  │ {b['range']:>9s}  {b['avg_predicted']:>6.3f}  {b['avg_actual']:>6.3f}  "
                     f"{b['gap']:>5.3f}  {b['n']:>4d}  {quality} {gap_bar}"
                 )
-        print(f"  └────────────────────────────────────────────────────────────┘")
+        print("  └────────────────────────────────────────────────────────────┘")
 
     # ── Section 4: ROC Curve ──
     roc = metrics.get("roc_curve", [])
     if roc:
-        print(f"\n  ┌─ ROC CURVE ────────────────────────────────────────────────┐")
+        print("\n  ┌─ ROC CURVE ────────────────────────────────────────────────┐")
         auc_val = prob.get("ensemble", {}).get("roc_auc", "?")
         print(f"  │ AUC = {auc_val}")
         print(render_ascii_roc(roc))
-        print(f"  └────────────────────────────────────────────────────────────┘")
+        print("  └────────────────────────────────────────────────────────────┘")
 
     # ── Section 5: Profit ──
     pft = metrics.get("profit", {})
     if pft and "total_bets" in pft:
-        print(f"\n  ┌─ PROFITABILITY ─────────────────────────────────────────────┐")
+        print("\n  ┌─ PROFITABILITY ─────────────────────────────────────────────┐")
         print(f"  │ Total bets: {pft['total_bets']}  Wins: {pft['total_wins']}  "
               f"P&L: ${pft['total_pnl']:+.2f}  ROI: {pft['total_roi']:+.1f}%")
         print(f"  │ Optimal threshold: {pft['optimal_threshold']:.2f} → ROI: {pft['optimal_roi']:+.1f}%")
-        print(f"  │")
+        print("  │")
 
         # Precision@K
         pak = pft.get("precision_at_k", {})
@@ -1621,7 +1621,7 @@ def _print_report(date_str, metrics):
         # ROI by confidence
         roi_bins = pft.get("roi_by_confidence", [])
         if roi_bins:
-            print(f"  │")
+            print("  │")
             print(f"  │ {'Confidence':>12s}  {'N':>4s}  {'Acc':>6s}  {'P&L':>7s}  {'ROI':>7s}  Bar")
             print(f"  │ {'-'*12}  {'-'*4}  {'-'*6}  {'-'*7}  {'-'*7}  {'-'*15}")
             for rb in roi_bins:
@@ -1631,13 +1631,13 @@ def _print_report(date_str, metrics):
                     f"  │ {rb['range']:>12s}  {rb['n']:>4d}  {rb['accuracy']:>6.1%}  "
                     f"${rb['pnl']:>+6.2f}  {rb['roi']:>+6.1f}%  {bar}"
                 )
-        print(f"  └────────────────────────────────────────────────────────────┘")
+        print("  └────────────────────────────────────────────────────────────┘")
 
     # ── Section 6: Betting Analytics ──
     bet = metrics.get("betting", {})
     ev = bet.get("ev_analysis", {})
     if ev.get("total_with_ev", 0) > 0:
-        print(f"\n  ┌─ BETTING ANALYTICS ──────────────────────────────────────────┐")
+        print("\n  ┌─ BETTING ANALYTICS ──────────────────────────────────────────┐")
         print(f"  │ +EV picks: {ev['positive_ev_count']}/{ev['total_with_ev']} "
               f"({ev['positive_ev_count']/ev['total_with_ev']:.1%})")
         print(f"  │ +EV accuracy: {ev['positive_ev_accuracy']:.1%}  "
@@ -1649,12 +1649,12 @@ def _print_report(date_str, metrics):
 
         agreement = bet.get("model_agreement", {})
         if agreement:
-            print(f"  │")
-            print(f"  │ Model Agreement → Accuracy:")
+            print("  │")
+            print("  │ Model Agreement → Accuracy:")
             for bucket, stats in sorted(agreement.items()):
                 bar = "#" * int(stats["accuracy"] * 20)
                 print(f"  │   {bucket:>8s}: {stats['accuracy']:.1%} (n={stats['n']:3d})  {bar}")
-        print(f"  └────────────────────────────────────────────────────────────┘")
+        print("  └────────────────────────────────────────────────────────────┘")
 
     # ── Section 7: Confusion Matrix ──
     cm = metrics.get("confusion_matrix", {})
@@ -1665,7 +1665,7 @@ def _print_report(date_str, metrics):
     ofit = metrics.get("overfit_diagnostics", {})
     if ofit and "verdict" in ofit:
         verdict = ofit["verdict"]
-        print(f"\n  ┌─ OVERFIT / UNDERFIT DIAGNOSTICS ─────────────────────────────┐")
+        print("\n  ┌─ OVERFIT / UNDERFIT DIAGNOSTICS ─────────────────────────────┐")
         # Color the verdict
         verdict_marker = {"OVERFITTING": "!!", "UNDERFITTING": "!!", "HEALTHY": "OK",
                           }.get(verdict, "~~")
@@ -1673,18 +1673,18 @@ def _print_report(date_str, metrics):
 
         signals = ofit.get("signals", [])
         if signals:
-            print(f"  │")
+            print("  │")
             for sig in signals:
                 marker = "!!" if sig["type"] == "OVERFIT" else ">>"
                 print(f"  │ {marker} [{sig['type']}] {sig['detail']}")
         else:
-            print(f"  │ No concerning signals detected.")
+            print("  │ No concerning signals detected.")
 
         # Confidence stratification
         strat = ofit.get("confidence_stratification", {})
         if strat:
-            print(f"  │")
-            print(f"  │ Confidence Stratification:")
+            print("  │")
+            print("  │ Confidence Stratification:")
             print(f"  │   Top 20%: {strat.get('top_20pct_accuracy', 0):.1%}  "
                   f"Mid 60%: {strat.get('mid_60pct_accuracy', 0):.1%}  "
                   f"Bot 20%: {strat.get('bot_20pct_accuracy', 0):.1%}")
@@ -1694,7 +1694,7 @@ def _print_report(date_str, metrics):
         # Probability spread
         pdist = ofit.get("probability_distribution", {})
         if pdist:
-            print(f"  │")
+            print("  │")
             print(f"  │ Prob Distribution: mean={pdist.get('mean', 0):.3f} "
                   f"std={pdist.get('std', 0):.3f} "
                   f"range=[{pdist.get('min', 0):.3f}, {pdist.get('max', 0):.3f}]")
@@ -1702,19 +1702,19 @@ def _print_report(date_str, metrics):
         # Per-model AUC comparison
         per_model = ofit.get("per_model", {})
         if per_model:
-            print(f"  │")
-            print(f"  │ Per-Model AUC:")
+            print("  │")
+            print("  │ Per-Model AUC:")
             for mk, mv in sorted(per_model.items(), key=lambda x: x[1]["auc"], reverse=True):
                 name = mk.replace("_prob", "").replace("_over_", "_")
                 bar = "#" * max(0, int((mv["auc"] - 0.4) * 50))
                 print(f"  │   {name:12s}: AUC={mv['auc']:.3f}  std={mv['std_prob']:.3f}  {bar}")
 
-        print(f"  └────────────────────────────────────────────────────────────┘")
+        print("  └────────────────────────────────────────────────────────────┘")
 
     # ── Section 9: Regression Metrics ──
     reg = metrics.get("regression", {})
     if reg and "mae" in reg:
-        print(f"\n  ┌─ REGRESSION (projection quality) ───────────────────────────┐")
+        print("\n  ┌─ REGRESSION (projection quality) ───────────────────────────┐")
         print(f"  │ MAE: {reg['mae']}  RMSE: {reg['rmse']}  R²: {reg['r_squared']:.4f}")
         print(f"  │ Bias: {reg['mean_error_bias']:+.2f}  "
               f"({'over-projects' if reg['mean_error_bias'] > 0 else 'under-projects'})")
@@ -1724,14 +1724,14 @@ def _print_report(date_str, metrics):
         # Regression model comparison
         rm = reg.get("regression_model")
         if rm:
-            print(f"  │")
+            print("  │")
             print(f"  │ XGBRegressor:  MAE={rm['mae']}  RMSE={rm['rmse']}  "
                   f"R²={rm['r_squared']:.4f}  bias={rm['bias']:+.2f}")
 
         # Per-stat
         by_stat = reg.get("by_stat", {})
         if by_stat:
-            print(f"  │")
+            print("  │")
             print(f"  │ {'Stat':>5s}  {'MAE':>5s}  {'RMSE':>6s}  {'R²':>7s}  {'Bias':>6s}  {'N':>4s}")
             print(f"  │ {'-'*5}  {'-'*5}  {'-'*6}  {'-'*7}  {'-'*6}  {'-'*4}")
             for stat, sm in sorted(by_stat.items(), key=lambda x: x[1]["mae"]):
@@ -1739,7 +1739,7 @@ def _print_report(date_str, metrics):
                     f"  │ {stat:>5s}  {sm['mae']:>5.2f}  {sm['rmse']:>6.2f}  "
                     f"{sm['r_squared']:>7.4f}  {sm['bias']:>+5.2f}  {sm['n']:>4d}"
                 )
-        print(f"  └────────────────────────────────────────────────────────────┘")
+        print("  └────────────────────────────────────────────────────────────┘")
 
     # ── Section 10: Loss Function Analysis ──
     loss = metrics.get("loss_analysis", {})
@@ -1748,10 +1748,10 @@ def _print_report(date_str, metrics):
         reg_loss = loss.get("regression", {})
         costly = loss.get("costliest_misses", [])
 
-        print(f"\n  ┌─ LOSS FUNCTION ANALYSIS ─────────────────────────────────────┐")
+        print("\n  ┌─ LOSS FUNCTION ANALYSIS ─────────────────────────────────────┐")
 
         if cls_loss:
-            print(f"  │ Classification Losses (lower = better):")
+            print("  │ Classification Losses (lower = better):")
             print(f"  │ {'Model':<12s} {'LogLoss':>8s} {'Brier':>7s} {'Hinge':>7s} "
                   f"{'SqHinge':>8s} {'0/1':>6s} {'Focal':>7s}")
             print(f"  │ {'-'*12} {'-'*8} {'-'*7} {'-'*7} {'-'*8} {'-'*6} {'-'*7}")
@@ -1766,8 +1766,8 @@ def _print_report(date_str, metrics):
                 )
 
         if reg_loss:
-            print(f"  │")
-            print(f"  │ Regression Losses (lower = better):")
+            print("  │")
+            print("  │ Regression Losses (lower = better):")
             print(f"  │ {'Source':<14s} {'MSE':>8s} {'MAE':>6s} {'Huber':>7s} "
                   f"{'LogCosh':>8s} {'Q50':>7s} {'Q40':>7s} {'MAPE':>6s}")
             print(f"  │ {'-'*14} {'-'*8} {'-'*6} {'-'*7} {'-'*8} {'-'*7} {'-'*7} {'-'*6}")
@@ -1781,8 +1781,8 @@ def _print_report(date_str, metrics):
                 )
 
         if costly:
-            print(f"  │")
-            print(f"  │ Costliest Misses (highest log-loss contribution):")
+            print("  │")
+            print("  │ Costliest Misses (highest log-loss contribution):")
             for i, cm in enumerate(costly[:5]):
                 print(
                     f"  │   {i+1}. {cm['player']:<22s} {cm['stat']:<4s} "
@@ -1791,7 +1791,7 @@ def _print_report(date_str, metrics):
                     f"loss={cm['log_loss_contribution']:.4f}"
                 )
 
-        print(f"  └────────────────────────────────────────────────────────────┘")
+        print("  └────────────────────────────────────────────────────────────┘")
 
 
 def _print_cross_day_summary(all_metrics):

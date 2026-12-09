@@ -208,7 +208,7 @@ def build_ref_database(season='2024-25', max_games=None, force=False):
     processed_set = set(db['games_processed'])
 
     print(f"\n{'='*60}")
-    print(f"  REFEREE DATABASE BUILDER")
+    print("  REFEREE DATABASE BUILDER")
     print(f"  Season: {season}")
     print(f"  Existing: {len(db['refs'])} refs from {len(processed_set)} games")
     print(f"{'='*60}")
@@ -586,12 +586,12 @@ if __name__ == '__main__':
         if officials:
             print(f"  Officials: {', '.join(o['name'] for o in officials)}")
             features = get_ref_features(officials=officials)
-            print(f"\n  Ref features:")
+            print("\n  Ref features:")
             for k, v in features.items():
                 print(f"    {k}: {v}")
         else:
             print(f"  No officials found for game {game_id}")
-            print(f"  (Officials may not be available for future/unplayed games)")
+            print("  (Officials may not be available for future/unplayed games)")
 
     elif '--stats' in args:
         min_games = 20

@@ -13,11 +13,19 @@ NOTE: Player props are only available on upcoming/live games.
 """
 
 import json
+import logging
 import os
 import time
 import requests
 from datetime import datetime, timedelta
 from collections import defaultdict
+
+try:
+    from config import Settings
+except ImportError:  # imported as predictions.sgo_client
+    from predictions.config import Settings
+
+log = logging.getLogger(__name__)
 
 BASE_URL = "https://api.sportsgameodds.com/v2"
 
@@ -48,7 +56,7 @@ STAT_MAP = {
 
 class SGOClient:
     def __init__(self, api_key=None):
-        self.api_key = api_key or os.environ.get("SGO_API_KEY") or self._load_key()
+        self.api_key = api_key or Settings.from_env().sgo_api_key
         if not self.api_key:
             raise ValueError("No SGO API key. Set SGO_API_KEY env var or add to .env")
         self.session = requests.Session()
@@ -56,19 +64,6 @@ class SGOClient:
         os.makedirs(self.cache_dir, exist_ok=True)
         self.quota_tracker_path = os.path.join(self.cache_dir, "quota_tracker.json")
         self.last_fetch_timestamp_path = os.path.join(self.cache_dir, "last_fetch_timestamp.json")
-
-    def _load_key(self):
-        """Try loading from .env file."""
-        for env_path in [
-            os.path.join(os.path.dirname(__file__), ".env"),
-            os.path.join(os.path.dirname(__file__), "..", ".env"),
-        ]:
-            if os.path.exists(env_path):
-                with open(env_path) as f:
-                    for line in f:
-                        if line.strip().startswith("SGO_API_KEY="):
-                            return line.strip().split("=", 1)[1].strip().strip('"').strip("'")
-        return None
 
     def _record_quota_usage(self, credits_used):
         """Track monthly quota usage."""
@@ -106,7 +101,7 @@ class SGOClient:
         tracker = self._load_quota_tracker()
         pct = (tracker["used"] / FREE_TIER_LIMITS["objects_per_month"]) * 100
         status = "✓" if tracker["remaining"] > 100 else "⚠️ LOW" if tracker["remaining"] > 0 else "❌ OVER"
-        print(f"[SGO Quota] {tracker['month']}: {tracker['used']}/{FREE_TIER_LIMITS['objects_per_month']} ({pct:.1f}%) {status}")
+        log.info(f"[SGO Quota] {tracker['month']}: {tracker['used']}/{FREE_TIER_LIMITS['objects_per_month']} ({pct:.1f}%) {status}")
 
     def _get(self, endpoint, params=None):
         """Make authenticated GET request."""
@@ -234,14 +229,14 @@ class SGOClient:
 
         # Check cache freshness (skip if < 10 min old)
         if not force_fetch and self._check_cache_freshness(cache_file):
-            print(f"[SGO] Using fresh cached props for {today} (< 10 min old)")
+            log.info(f"[SGO] Using fresh cached props for {today} (< 10 min old)")
             self._log_quota()
             with open(cache_file) as f:
                 data = json.load(f)
             return data.get("props", [])
 
         self._log_quota()
-        print(f"[SGO] Fetching NBA props for {today} (Pacific)...")
+        log.info(f"[SGO] Fetching NBA props for {today} (Pacific)...")
         events = self.get_upcoming_events()
         num_events = len(events)
 
@@ -260,11 +255,11 @@ class SGOClient:
                 continue
 
         props = self.extract_player_props(today_events)
-        print(f"[SGO] Got {len(props)} prop lines from {len(today_events)} games (fetched {num_events} total events)")
+        log.info(f"[SGO] Got {len(props)} prop lines from {len(today_events)} games (fetched {num_events} total events)")
 
         # Record quota usage (1 credit per event fetched)
         tracker = self._record_quota_usage(num_events)
-        print(f"[SGO] Quota: {tracker['used']}/{FREE_TIER_LIMITS['objects_per_month']} ({tracker['remaining']} remaining)")
+        log.info(f"[SGO] Quota: {tracker['used']}/{FREE_TIER_LIMITS['objects_per_month']} ({tracker['remaining']} remaining)")
 
         # Save with timestamp
         cache_data = {
@@ -277,7 +272,7 @@ class SGOClient:
         with open(cache_file, "w") as f:
             json.dump(cache_data, f, indent=2)
 
-        print(f"[SGO] Cached to {cache_file}")
+        log.info(f"[SGO] Cached to {cache_file}")
         return props
 
     def load_cached_props(self, date_str):
@@ -298,7 +293,7 @@ class SGOClient:
         if date_str:
             props = self.load_cached_props(date_str)
             if not props:
-                print(f"[SGO] No cached props for {date_str}")
+                log.info(f"[SGO] No cached props for {date_str}")
                 return []
         else:
             props = self.fetch_and_cache_today(force_fetch=force_fetch)
@@ -338,7 +333,7 @@ class SGOClient:
             batch_num += 1
             sa = current.strftime("%Y-%m-%dT00:00:00Z")
             sb = batch_end.strftime("%Y-%m-%dT23:59:59Z")
-            print(f"  [SGO] Batch {batch_num}: {current.strftime('%Y-%m-%d')} → {batch_end.strftime('%Y-%m-%d')}...", end="", flush=True)
+            batch_label = f"[SGO] Batch {batch_num}: {current.strftime('%Y-%m-%d')} → {batch_end.strftime('%Y-%m-%d')}"
 
             try:
                 events = self._get_all_pages("events", {
@@ -348,9 +343,9 @@ class SGOClient:
                     "ended": "true",
                 })
                 all_events.extend(events)
-                print(f" {len(events)} events")
+                log.info("%s: %d events", batch_label, len(events))
             except Exception as e:
-                print(f" ERROR: {e}")
+                log.warning("%s: ERROR %s", batch_label, e)
 
             current = batch_end + timedelta(days=1)
             time.sleep(0.3)
@@ -452,7 +447,7 @@ class SGOClient:
         print("=" * 60)
         print("  SGO Historical Events Fetch")
         print("=" * 60)
-        print(f"  Range: 2024-02-01 → 2026-03-18")
+        print("  Range: 2024-02-01 → 2026-03-18")
 
         raw_events = self.fetch_historical_events("2024-02-01", "2026-03-18")
         print(f"\n  Total raw events: {len(raw_events)}")
@@ -491,15 +486,17 @@ class SGOClient:
             try:
                 data = self._get(endpoint)
                 results[endpoint] = data
-                print(f"  [SGO] {endpoint}: {type(data).__name__}, {len(data) if isinstance(data, (list, dict)) else 'N/A'} items")
+                log.info(f"[SGO] {endpoint}: {type(data).__name__}, {len(data) if isinstance(data, (list, dict)) else 'N/A'} items")
             except Exception as e:
-                print(f"  [SGO] {endpoint}: ERROR {e}")
+                log.warning(f"[SGO] {endpoint}: ERROR {e}")
                 results[endpoint] = str(e)
         return results
 
 
 if __name__ == "__main__":
     import sys
+    from config import configure_logging
+    configure_logging()
     client = SGOClient()
 
     if len(sys.argv) > 1 and sys.argv[1] == "--cache":
@@ -526,7 +523,7 @@ if __name__ == "__main__":
         props = client.fetch_and_cache_today()
 
         print(f"\n{'='*60}")
-        print(f"  NBA Player Props (via Sports Game Odds)")
+        print("  NBA Player Props (via Sports Game Odds)")
         print(f"{'='*60}")
         print(f"  Total props: {len(props)}")
 

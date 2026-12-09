@@ -616,7 +616,7 @@ def print_comparison(experiment_name, variant_results):
 
     # Per-date breakdown for top 3
     print(f"\n  {'─'*70}")
-    print(f"  PER-DATE BREAKDOWN (top 3 variants)")
+    print("  PER-DATE BREAKDOWN (top 3 variants)")
     print(f"  {'─'*70}\n")
 
     for name, r in ranked[:3]:
@@ -642,17 +642,17 @@ def print_comparison(experiment_name, variant_results):
     print(f"  WINNER BREAKDOWN: {winner_name}")
     print(f"  {'─'*70}\n")
 
-    print(f"  By Stat:")
+    print("  By Stat:")
     for stat, counts in sorted(winner_r["by_stat"].items(), key=lambda x: x[1]["total"], reverse=True):
         rate = counts["hit"] / counts["total"] * 100 if counts["total"] > 0 else 0
         print(f"    {stat:>6}: {counts['hit']}/{counts['total']} ({rate:.0f}%)")
 
-    print(f"\n  By Tier:")
+    print("\n  By Tier:")
     for tier, counts in sorted(winner_r["by_tier"].items()):
         rate = counts["hit"] / counts["total"] * 100 if counts["total"] > 0 else 0
         print(f"    {tier:>6}: {counts['hit']}/{counts['total']} ({rate:.0f}%)")
 
-    print(f"\n  By Direction:")
+    print("\n  By Direction:")
     for direction, counts in sorted(winner_r["by_direction"].items()):
         rate = counts["hit"] / counts["total"] * 100 if counts["total"] > 0 else 0
         print(f"    {direction:>6}: {counts['hit']}/{counts['total']} ({rate:.0f}%)")
@@ -661,7 +661,7 @@ def print_comparison(experiment_name, variant_results):
 def print_summary(dates_data):
     """Print a quick summary of all graded days."""
     print(f"\n{'='*60}")
-    print(f"  GRADED DATA SUMMARY")
+    print("  GRADED DATA SUMMARY")
     print(f"{'='*60}\n")
 
     total_props = 0

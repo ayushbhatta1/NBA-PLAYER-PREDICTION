@@ -597,7 +597,8 @@ class NBAFetcher:
         Uses raw V3 JSON (nba_api's V3 DataFrame parser is broken on Python 3.14).
         Returns dict of {player_name: {pts, reb, ast, 3pm, stl, blk, min, ...}}
         """
-        import unicodedata, json
+        import unicodedata
+        import json
         from nba_api.stats.endpoints import scoreboardv2
         from nba_api.stats.library.http import NBAStatsHTTP
 

@@ -2,7 +2,10 @@
 """
 INFLATION DEEP DIVE — precompute rolling stats ONCE, then just vary inflation in line calc.
 """
-import csv, json, sys, os
+import csv
+import json
+import sys
+import os
 from collections import defaultdict
 from datetime import datetime
 
@@ -15,7 +18,7 @@ def pm(s):
     try:
         if ':' in str(s): p = str(s).split(':'); return float(p[0]) + float(p[1])/60
         return float(s)
-    except: return 0
+    except Exception: return 0
 
 def load_raw_props():
     """Load once, compute all rolling stats. Store raw data (no line yet)."""
@@ -72,7 +75,7 @@ def load_raw_props():
                     d1 = datetime.strptime(prior[-1]['date'], '%Y-%m-%d')
                     d2 = datetime.strptime(cur['date'], '%Y-%m-%d')
                     rest = (d2-d1).days - 1
-                except: rest = 1
+                except Exception: rest = 1
                 mavg = sum(g['mins'] for g in l10)/10
                 pf10 = sum(g['pf'] for g in l10)/10
                 pm10 = sum(g['pm'] for g in l10)/10
@@ -218,7 +221,7 @@ def main():
     # ================================================================
     # PHASE 2: BLK/STL-specific inflation
     # ================================================================
-    print(f"\nPHASE 2: BLK/STL inflation (others=4%)")
+    print("\nPHASE 2: BLK/STL inflation (others=4%)")
     print(f"{'─'*100}")
     for bi in [4, 6, 8, 10, 12, 15, 20, 25, 30]:
         im = {'pts':4,'reb':4,'ast':4,'3pm':4,'blk':bi,'stl':bi}
@@ -232,7 +235,7 @@ def main():
     # ================================================================
     # PHASE 3: Per-stat under rate
     # ================================================================
-    print(f"\nPHASE 3: Natural under rate by stat at different inflation")
+    print("\nPHASE 3: Natural under rate by stat at different inflation")
     print(f"{'─'*100}")
     for infl in [0, 4, 8, 12, 20]:
         im = {s: infl for s in ['pts','reb','ast','3pm','blk','stl']}
@@ -252,7 +255,7 @@ def main():
     # ================================================================
     # PHASE 4: Key models for 5/6 leg
     # ================================================================
-    print(f"\nPHASE 4: Model comparison (5-leg and 6-leg)")
+    print("\nPHASE 4: Model comparison (5-leg and 6-leg)")
     print(f"{'─'*100}")
     models = [
         ('uniform_4', {s:4 for s in ['pts','reb','ast','3pm','blk','stl']}),
@@ -279,7 +282,7 @@ def main():
     # ================================================================
     # PHASE 5: Best + skip-day combos
     # ================================================================
-    print(f"\nPHASE 5: Skip-day filtering at best inflation levels")
+    print("\nPHASE 5: Skip-day filtering at best inflation levels")
     print(f"{'─'*100}")
     for infl in [8, 10, 12]:
         im = {s: infl for s in ['pts','reb','ast','3pm','blk','stl']}
@@ -313,7 +316,7 @@ def main():
     with open(out, 'w') as f:
         json.dump(results, f, indent=2)
     print(f"\nSaved to {out}", file=sys.stderr)
-    print(f"\nDone.", file=sys.stderr)
+    print("\nDone.", file=sys.stderr)
 
 
 if __name__ == '__main__':

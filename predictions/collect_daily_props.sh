@@ -1,10 +1,11 @@
 #!/bin/bash
 # Collect NBA player props from Sports Game Odds API
 # Runs daily before games start. Caches lines for backtesting.
-# API trial ends March 19, 2026 — collect as much as possible.
+# Needs SGO_API_KEY in the environment or in .env (see .env.example).
 
-cd /Users/sneaky/Desktop/nba/predictions
+cd "$(dirname "$0")" || exit 1
+mkdir -p cache/sgo
 
 echo "[$(date)] Starting SGO props collection..."
-/usr/bin/python3 sgo_client.py --cache >> cache/sgo/collection.log 2>&1
+"${PYTHON:-python3}" sgo_client.py --cache >> cache/sgo/collection.log 2>&1
 echo "[$(date)] Done." >> cache/sgo/collection.log

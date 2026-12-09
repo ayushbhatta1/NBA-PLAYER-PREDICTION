@@ -300,12 +300,12 @@ def main():
     print(f"  Dates: {', '.join(dates)}")
 
     # 2. Score with all models
-    print(f"\n  Scoring with all models...")
+    print("\n  Scoring with all models...")
     records = score_with_all_models(records)
 
     # 3. Coverage report
     model_keys = ['xgb_prob', 'mlp_prob', 'rf_prob', 'catboost_prob', 'knn_prob', 'logreg_prob', 'sim_prob', 'reg_margin']
-    print(f"\n  ── Coverage Report ──")
+    print("\n  ── Coverage Report ──")
     for mk in model_keys:
         count = sum(1 for r in records if r.get(mk) is not None)
         print(f"    {mk:16s}: {count}/{len(records)} ({count/len(records):.0%})")
@@ -319,7 +319,7 @@ def main():
     # 6. Retrain meta-learner (unless --score-only)
     if not score_only:
         print(f"\n{'=' * 60}")
-        print(f"  Retraining Meta-Learner on Fully-Scored Data")
+        print("  Retraining Meta-Learner on Fully-Scored Data")
         print(f"{'=' * 60}")
 
         # The meta-learner's collect_graded_records looks at the graded files.
@@ -380,7 +380,7 @@ def main():
         print(f"    {len(y_meta)} samples with complete meta-features")
 
         # Phase 3: Walk-forward CV on graded dates
-        print(f"\n  Phase 3: Walk-forward CV...")
+        print("\n  Phase 3: Walk-forward CV...")
         graded_dates = sorted(set(d for d in dates_list if d >= '2026-'))
         dates_arr = np.array(dates_list)
 
@@ -463,7 +463,7 @@ def main():
             pickle.dump(bundle, f)
 
         # Model weights analysis
-        print(f"\n  ── Model Weights (meta-learner coefficients) ──")
+        print("\n  ── Model Weights (meta-learner coefficients) ──")
         coefs = dict(zip(META_FEATURE_NAMES, final_lr.coef_[0]))
         for mk in BASE_MODEL_NAMES + ['sim_prob', 'reg_margin']:
             w = coefs.get(mk, 0)

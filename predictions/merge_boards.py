@@ -110,7 +110,7 @@ def merge_boards(pp_props: list[dict], ud_props: list[dict]) -> list[dict]:
     merged = [p for p in merged if p.get("line", 0) > 0]
 
     total = len(merged)
-    print(f"\n=== Board Merge Summary ===")
+    print("\n=== Board Merge Summary ===")
     print(f"ParlayPlay props:  {len(pp_props)}")
     print(f"Underdog props:    {len(ud_props)}")
     print(f"Overlap (both):    {overlap_count}")

@@ -411,7 +411,7 @@ def print_diagnostics(results, filters, iteration):
     print(f"  ITERATION #{iteration}")
     print(f"{'='*60}")
 
-    print(f"\n  INDIVIDUAL PICKS:")
+    print("\n  INDIVIDUAL PICKS:")
     print(f"    Total eligible: {len(eligible):,}")
     print(f"    Hit rate: {ind_hr:.1%}")
 
@@ -422,24 +422,24 @@ def print_diagnostics(results, filters, iteration):
             hr = sum(1 for p in picks if p['hit']) / len(picks)
             print(f"    {d}: {hr:.1%} ({len(picks):,})")
 
-    print(f"\n  2-LEG PARLAYS:")
+    print("\n  2-LEG PARLAYS:")
     print(f"    Total: {s['total_2leg']:,} | Wins: {results['wins_2leg']:,} | WR: {s['wr_2leg']:.1%} {'✅' if s['wr_2leg'] >= 0.80 else '❌'}")
     if s.get('std_2leg') is not None:
         print(f"    Range: {s.get('min_2leg',0):.1%} – {s.get('max_2leg',0):.1%} | StdDev: {s.get('std_2leg',0):.1%}")
     print(f"    Avg/day: {s.get('avg_parlays_2_per_day',0):.0f}")
 
-    print(f"\n  3-LEG PARLAYS:")
+    print("\n  3-LEG PARLAYS:")
     print(f"    Total: {s['total_3leg']:,} | Wins: {results['wins_3leg']:,} | WR: {s['wr_3leg']:.1%} {'✅' if s['wr_3leg'] >= 0.80 else '❌'}")
     if s.get('std_3leg') is not None:
         print(f"    Range: {s.get('min_3leg',0):.1%} – {s.get('max_3leg',0):.1%} | StdDev: {s.get('std_3leg',0):.1%}")
     print(f"    Avg/day: {s.get('avg_parlays_3_per_day',0):.0f}")
 
-    print(f"\n  FILTERS:")
+    print("\n  FILTERS:")
     for k, v in sorted(filters.items()):
         print(f"    {k}: {v}")
 
     # Breakdown by tier
-    print(f"\n  BY TIER:")
+    print("\n  BY TIER:")
     for tier in ['S', 'A', 'B', 'C', 'D', 'F']:
         picks = [p for p in eligible if p['tier'] == tier]
         if picks:
@@ -447,7 +447,7 @@ def print_diagnostics(results, filters, iteration):
             print(f"    {tier}: {hr:.1%} ({len(picks):,})")
 
     # Breakdown by stat
-    print(f"\n  BY STAT:")
+    print("\n  BY STAT:")
     for stat in sorted(set(p['stat'] for p in eligible)):
         picks = [p for p in eligible if p['stat'] == stat]
         if picks:
@@ -455,7 +455,7 @@ def print_diagnostics(results, filters, iteration):
             print(f"    {stat}: {hr:.1%} ({len(picks):,})")
 
     # Breakdown by gap bucket
-    print(f"\n  BY GAP:")
+    print("\n  BY GAP:")
     for lo, hi in [(0,1), (1,2), (2,3), (3,4), (4,5), (5,7), (7,10), (10,99)]:
         picks = [p for p in eligible if lo <= p['abs_gap'] < hi]
         if picks:
@@ -463,7 +463,7 @@ def print_diagnostics(results, filters, iteration):
             print(f"    [{lo}-{hi}): {hr:.1%} ({len(picks):,})")
 
     # Breakdown by L10 HR bucket
-    print(f"\n  BY L10 HIT RATE:")
+    print("\n  BY L10 HIT RATE:")
     for lo, hi in [(0,30), (30,50), (50,60), (60,70), (70,80), (80,90), (90,101)]:
         picks = [p for p in eligible if lo <= p['l10_hit_rate'] < hi]
         if picks:
@@ -471,7 +471,7 @@ def print_diagnostics(results, filters, iteration):
             print(f"    [{lo}-{hi}%): {hr:.1%} ({len(picks):,})")
 
     # Streak analysis
-    print(f"\n  BY STREAK + DIRECTION:")
+    print("\n  BY STREAK + DIRECTION:")
     for streak in ['HOT', 'COLD', 'NEUTRAL', '']:
         for direction in ['OVER', 'UNDER']:
             picks = [p for p in eligible if p['streak_status'] == streak and p['direction'] == direction]
@@ -479,7 +479,7 @@ def print_diagnostics(results, filters, iteration):
                 hr = sum(1 for p in picks if p['hit']) / len(picks)
                 print(f"    {streak or 'NONE'}+{direction}: {hr:.1%} ({len(picks):,})")
 
-    print(f"\n  MATH CHECK:")
+    print("\n  MATH CHECK:")
     print(f"    Ind HR: {ind_hr:.1%}")
     print(f"    Theoretical 2-leg: {ind_hr**2:.1%}")
     print(f"    Theoretical 3-leg: {ind_hr**3:.1%}")
@@ -785,7 +785,7 @@ def main():
 
     # Print all iterations summary
     print(f"\n{'='*60}")
-    print(f"  ALL ITERATIONS SUMMARY")
+    print("  ALL ITERATIONS SUMMARY")
     print(f"{'='*60}")
     print(f"  {'#':>3} {'Name':<30} {'IndHR':>6} {'2-leg':>7} {'3-leg':>7} {'Elig':>7} {'Cands/d':>8}")
     print(f"  {'-'*75}")
@@ -795,7 +795,7 @@ def main():
 
     # Mathematical reality check
     print(f"\n{'='*60}")
-    print(f"  MATHEMATICAL REALITY CHECK")
+    print("  MATHEMATICAL REALITY CHECK")
     print(f"{'='*60}")
     best_ind = max(r['ind_hr'] for r in all_results)
     print(f"  Best individual HR achieved: {best_ind:.1%}")
@@ -810,10 +810,10 @@ def main():
         print(f"\n  3-leg 80% is ACHIEVABLE (ind HR {best_ind:.1%} >= 93%)")
     elif best_ind >= 0.894:
         print(f"\n  2-leg 80% is ACHIEVABLE (ind HR {best_ind:.1%} >= 89.4%)")
-        print(f"  3-leg 80% needs tighter filters (need 93%)")
+        print("  3-leg 80% needs tighter filters (need 93%)")
     else:
         print(f"\n  80% parlay WR is NOT achievable at {best_ind:.1%} per-leg HR.")
-        print(f"  Best realistic targets:")
+        print("  Best realistic targets:")
         print(f"    2-leg: {best_ind**2:.1%}")
         print(f"    3-leg: {best_ind**3:.1%}")
 

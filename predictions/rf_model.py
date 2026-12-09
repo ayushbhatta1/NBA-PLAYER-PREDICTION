@@ -224,7 +224,7 @@ def train_and_evaluate(use_historical=True):
     """Train Random Forest on all data, run walk-forward CV, save."""
     print("=" * 60)
     print(f"  Random Forest — Training {'(+historical)' if use_historical else '(graded only)'}")
-    print(f"  n_estimators=500, max_depth=12, min_samples_leaf=10")
+    print("  n_estimators=500, max_depth=12, min_samples_leaf=10")
     print("=" * 60)
 
     if use_historical:
@@ -400,7 +400,7 @@ def main():
 
     elif command == 'eval':
         print("=" * 60)
-        print(f"  Random Forest — Evaluation Only")
+        print("  Random Forest — Evaluation Only")
         print("=" * 60)
 
         if use_historical:

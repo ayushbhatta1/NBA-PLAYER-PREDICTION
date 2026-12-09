@@ -3,7 +3,11 @@
 EXTREME FILTER BACKTEST: Push per-leg hit rate to 78%+ through brutal selectivity.
 """
 
-import csv, json, sys, os, gc
+import csv
+import json
+import sys
+import os
+import gc
 from collections import defaultdict
 from datetime import datetime
 
@@ -16,7 +20,7 @@ def pm(s):
     try:
         if ':' in str(s): p = str(s).split(':'); return float(p[0]) + float(p[1])/60
         return float(s)
-    except: return 0
+    except Exception: return 0
 
 def load_and_compute(inflation=4):
     print(f"Loading (inflation={inflation}%)...", file=sys.stderr)
@@ -77,7 +81,7 @@ def load_and_compute(inflation=4):
                     d1 = datetime.strptime(prior[-1]['date'], '%Y-%m-%d')
                     d2 = datetime.strptime(cur['date'], '%Y-%m-%d')
                     rest = (d2-d1).days - 1
-                except: rest = 1
+                except Exception: rest = 1
                 mavg = sum(g['mins'] for g in l10)/10
                 pf10 = sum(g['pf'] for g in l10)/10
                 pm10 = sum(g['pm'] for g in l10)/10
@@ -204,7 +208,7 @@ def main():
     print(f"{'='*130}")
 
     # PHASE 1: Per-leg hit rate by uber threshold
-    print(f"\nPHASE 1: Per-leg hit rate by uber score threshold")
+    print("\nPHASE 1: Per-leg hit rate by uber score threshold")
     print(f"{'─'*80}")
     for sf, sf_name in [(['blk','stl'], 'BLK/STL'), (None, 'ALL')]:
         print(f"\n  {sf_name}:")
@@ -220,7 +224,7 @@ def main():
                 print(f"    Uber>={thresh:>2d}: {h:>7d}/{t:>7d} = {h/t*100:>5.1f}%  ({t/len(dates):.1f}/day)")
 
     # PHASE 2: Per-leg HR by pick rank position
-    print(f"\nPHASE 2: Hit rate by pick position (BLK/STL, uber>=8)")
+    print("\nPHASE 2: Hit rate by pick position (BLK/STL, uber>=8)")
     print(f"{'─'*80}")
     rank_hits = defaultdict(lambda: [0, 0])
     for d in dates:
@@ -241,7 +245,7 @@ def main():
         if t > 0: print(f"  Pick #{r+1}: {h}/{t} = {h/t*100:.1f}%")
 
     # PHASE 3: 5-leg and 6-leg strategies
-    print(f"\nPHASE 3: 5-leg parlay strategies")
+    print("\nPHASE 3: 5-leg parlay strategies")
     print(f"{'─'*130}")
     hdr = f"  {'Strategy':<50s} {'W':>5s} {'T':>6s} {'Rate':>7s} {'LegHR':>7s} {'MaxS':>5s} {'5+S':>5s} {'10+S':>5s} {'Skip%':>6s}"
     print(hdr)
@@ -282,7 +286,7 @@ def main():
             print(f"  {name:<50s} {w:>5d} {t:>6d} {r:>6.1%} {lr:>6.1%} {ms:>5d} {s5:>5d} {s10:>5d} {sp:>5.0f}%")
 
     # PHASE 4: Test different line inflations (memory-efficient)
-    print(f"\nPHASE 4: Line inflation sensitivity (BLK/STL, uber>=8, 5-leg)")
+    print("\nPHASE 4: Line inflation sensitivity (BLK/STL, uber>=8, 5-leg)")
     print(f"{'─'*80}")
     del date_props
     gc.collect()
@@ -296,7 +300,7 @@ def main():
         del dp
         gc.collect()
 
-    print(f"\nDone.", file=sys.stderr)
+    print("\nDone.", file=sys.stderr)
 
 
 if __name__ == '__main__':
