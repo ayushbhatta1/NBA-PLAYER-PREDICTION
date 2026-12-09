@@ -96,3 +96,53 @@ def test_urlopen_uses_timeout(client, monkeypatch):
     monkeypatch.setattr(kalshi_client.time, "sleep", lambda s: None)
     client._get("/events")
     assert seen == {"timeout": 20, "auth": None}
+
+
+@pytest.mark.parametrize("quotes", [
+    {"yes_bid": 60, "last_price": 61},            # one-sided: no last_price fallback
+    {"yes_ask": 62, "last_price": 61},
+    {"yes_bid": 0, "yes_ask": 5, "last_price": 3},  # empty bid side
+    {"yes_bid": 95, "yes_ask": 100},              # empty ask side
+    {"yes_bid": 40, "yes_ask": 51},               # spread 11 > 10 cents
+])
+def test_unpriceable_quotes_skipped(client, quotes):
+    assert client._parse_market_title("LeBron James Over 24.5 Points", "", {"ticker": "T", **quotes}) is None
+
+
+def test_spread_of_ten_is_priced(client):
+    prop = client._parse_market_title("LeBron James Over 24.5 Points", "", {"yes_bid": 40, "yes_ask": 50})
+    assert prop["kalshi_implied_over"] == pytest.approx(0.45)
+
+
+def _prop(line):
+    return {"player": "Lebron James", "stat": "pts", "line": line, "kalshi_implied_over": 0.5,
+            "kalshi_implied_under": 0.5, "kalshi_volume": 1, "kalshi_ticker": f"T{line}"}
+
+
+def test_compare_only_matches_exact_line(client):
+    model = [{"player": "LeBron James", "stat": "pts", "line": 24.5, "ensemble_prob": 0.7,
+              "direction": "OVER"}]
+    rows = client.compare_with_model([_prop(19.5), _prop(24.5), _prop(29.5)], model)
+    assert [r["line"] for r in rows] == [24.5]
+    assert rows[0]["model_line"] == 24.5
+
+
+def test_compare_skips_model_without_line(client):
+    model = [{"player": "LeBron James", "stat": "pts", "ensemble_prob": 0.7, "direction": "OVER"}]
+    assert client.compare_with_model([_prop(24.5)], model) == []
+
+
+def test_pagination_failure_raises(client, monkeypatch):
+    pages = iter([{"events": [{"title": "NBA", "event_ticker": "E"}], "cursor": "1"}, None])
+    monkeypatch.setattr(client, "_get", lambda path, params=None: next(pages))
+    with pytest.raises(kalshi_client.KalshiError):
+        client.search_nba_events()
+
+
+def test_cli_exits_nonzero_on_fetch_failure(monkeypatch, capsys):
+    monkeypatch.setattr(KalshiClient, "_get", lambda self, path, params=None: None)
+    monkeypatch.setattr("sys.argv", ["kalshi_client.py", "--markets"])
+    with pytest.raises(SystemExit) as exc:
+        kalshi_client.main()
+    assert exc.value.code == 1
+    assert "Error:" in capsys.readouterr().err
