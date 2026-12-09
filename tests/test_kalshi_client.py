@@ -76,7 +76,8 @@ def test_pagination_safety_cap(client, monkeypatch):
         return {"events": [], "cursor": "again"}
 
     monkeypatch.setattr(client, "_get", endless)
-    assert client.search_nba_events() == []
+    with pytest.raises(kalshi_client.KalshiError):
+        client.search_nba_events()
     assert len(calls) == kalshi_client.MAX_PAGES
 
 
@@ -146,3 +147,27 @@ def test_cli_exits_nonzero_on_fetch_failure(monkeypatch, capsys):
         kalshi_client.main()
     assert exc.value.code == 1
     assert "Error:" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("title", ["LeBron James Over 2.5 3-pointers", "LeBron James Over 2.5 threes"])
+def test_three_pointer_aliases(client, title):
+    prop = client._parse_market_title(title, "", {"ticker": "T", "yes_bid": 40, "yes_ask": 42})
+    assert prop["stat"] == "3pm"
+
+
+class _Resp:
+    def __init__(self, body=b"", exc=None):
+        self.body, self.exc = body, exc
+
+    def read(self):
+        if self.exc:
+            raise self.exc
+        return self.body
+
+
+@pytest.mark.parametrize("resp", [_Resp(exc=TimeoutError("timed out")), _Resp(body=b"<html>")])
+def test_get_wraps_timeout_and_bad_json(client, monkeypatch, resp):
+    monkeypatch.setattr(kalshi_client, "urlopen", lambda req, timeout=None: resp)
+    monkeypatch.setattr(kalshi_client, "RATE_LIMIT", 0)
+    with pytest.raises(kalshi_client.KalshiError):
+        client._get("/events")
