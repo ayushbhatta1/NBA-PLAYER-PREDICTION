@@ -43,9 +43,6 @@ NBA_TERMS = ["NBA", "BASKETBALL", "LAKERS", "CELTICS", "KNICKS",
 
 MAX_SPREAD = 10  # cents; wider quotes carry too little price information
 
-CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "kalshi")
-
-
 class KalshiError(RuntimeError):
     """A Kalshi request failed, so the fetched data would be incomplete."""
 
@@ -56,7 +53,8 @@ class KalshiClient:
     def __init__(self, demo=False):
         self.base = DEMO_URL if demo else BASE_URL
         self.last_call = 0
-        os.makedirs(CACHE_DIR, exist_ok=True)
+        self.cache_dir = os.path.join(Settings.from_env().cache_dir, "kalshi")
+        os.makedirs(self.cache_dir, exist_ok=True)
 
     def _rate_limit(self):
         elapsed = time.time() - self.last_call
@@ -330,7 +328,7 @@ class KalshiClient:
         markets = self.get_nba_markets()
         props = self.parse_player_props(markets)
 
-        cache_file = os.path.join(CACHE_DIR, f"kalshi_{date_str}.json")
+        cache_file = os.path.join(self.cache_dir, f"kalshi_{date_str}.json")
         with open(cache_file, "w") as f:
             json.dump({
                 "date": date_str,

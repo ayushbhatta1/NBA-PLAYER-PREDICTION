@@ -25,6 +25,11 @@ import time
 import os
 from datetime import datetime, timedelta
 
+try:
+    from config import Settings
+except ImportError:  # imported as predictions.nba_fetcher
+    from predictions.config import Settings
+
 # Rate limiting: NBA stats.nba.com throttles aggressive requests
 API_DELAY = 0.6  # seconds between API calls
 
@@ -150,7 +155,7 @@ class NBAFetcher:
 
     def __init__(self, season='2025-26', cache_dir=None):
         self.season = season
-        self.cache_dir = cache_dir or os.path.join('predictions', 'cache')
+        self.cache_dir = cache_dir or Settings.from_env().cache_dir
         os.makedirs(self.cache_dir, exist_ok=True)
         self._player_cache = {}  # player_name → player_id
         self._gamelog_cache = {}  # player_id → DataFrame

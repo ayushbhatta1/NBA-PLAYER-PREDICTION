@@ -22,6 +22,31 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(settings.sgo_api_key, "from-env")
         self.assertEqual(settings.log_level, "DEBUG")
 
+    def test_cache_dir_default_and_relative_resolve_from_repo_root(self):
+        from predictions import config
+
+        default = Settings.from_env(environ={}, env_files=[])
+        self.assertEqual(default.cache_dir, os.path.join(config.PREDICTIONS_DIR, "cache"))
+        rel = Settings.from_env(environ={"NBA_CACHE_DIR": "data/cache"}, env_files=[])
+        self.assertEqual(rel.cache_dir, os.path.join(config.REPO_ROOT, "data", "cache"))
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(Settings.from_env(environ={"NBA_CACHE_DIR": tmp}, env_files=[]).cache_dir, tmp)
+
+    def test_clients_use_nba_cache_dir(self):
+        from unittest import mock
+
+        from predictions import kalshi_client, nba_fetcher, sgo_client
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"NBA_CACHE_DIR": tmp}):
+            self.assertEqual(kalshi_client.KalshiClient().cache_dir, os.path.join(tmp, "kalshi"))
+            self.assertEqual(sgo_client.SGOClient(api_key="dummy").cache_dir, os.path.join(tmp, "sgo"))
+            try:
+                fetcher = nba_fetcher.NBAFetcher()
+            except ImportError:  # nba_api not installed
+                fetcher = None
+            if fetcher is not None:
+                self.assertEqual(fetcher.cache_dir, tmp)
+
 
 if __name__ == "__main__":
     unittest.main()

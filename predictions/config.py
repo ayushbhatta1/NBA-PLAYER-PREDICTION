@@ -9,6 +9,7 @@ import os
 from dataclasses import dataclass
 
 PREDICTIONS_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(PREDICTIONS_DIR)
 
 
 def _env_file_values(paths):
@@ -44,7 +45,8 @@ class Settings:
 
         return cls(
             sgo_api_key=get("SGO_API_KEY"),
-            cache_dir=get("NBA_CACHE_DIR", cls.cache_dir),
+            # A relative NBA_CACHE_DIR is taken from the repo root, not the CWD.
+            cache_dir=os.path.join(REPO_ROOT, get("NBA_CACHE_DIR", cls.cache_dir)),
             log_level=get("NBA_LOG_LEVEL", cls.log_level).upper(),
         )
 
