@@ -30,6 +30,7 @@ warnings.filterwarnings('ignore')
 PREDICTIONS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, PREDICTIONS_DIR)
 
+from walk_forward import walk_forward_splits
 from xgb_model import (
     collect_all_training_data,
     engineer_features,
@@ -46,48 +47,35 @@ os.makedirs(CACHE_DIR, exist_ok=True)
 # WALK-FORWARD CV (shared across all models)
 # ═══════════════════════════════════════════════════════════════
 
-def walk_forward_cv(X, y, dates, sources, model_factory, model_name, sample_weights=None, impute=False):
+def walk_forward_cv(X, y, dates, sources, model_factory, model_name, sample_weights=None, impute=False, scale=False):
     """Walk-forward CV: train on past, test on each graded day.
 
     No data leakage: historical/backfill always in train, graded splits chronologically.
     """
-    dates_arr = np.array(dates)
     sources_arr = np.array(sources)
-
-    graded_mask = sources_arr == 'graded'
     graded_dates = sorted(set(d for d, s in zip(dates, sources_arr) if s == 'graded' and d >= '2026-'))
-    historical_mask = np.array([d < '2026-' and s == 'historical' for d, s in zip(dates, sources_arr)])
-    backfill_mask = np.isin(sources_arr, ['backfill', 'sgo_backfill'])
 
     if len(graded_dates) < 2:
         print(f"  {model_name}: Need 2+ graded days for CV")
         return []
 
-    # Impute NaN if model can't handle it
-    X_clean = X.copy()
-    if impute:
-        col_medians = np.nanmedian(X_clean, axis=0)
-        col_medians = np.where(np.isnan(col_medians), 0, col_medians)
-        for col in range(X_clean.shape[1]):
-            mask = np.isnan(X_clean[:, col])
-            X_clean[mask, col] = col_medians[col]
-
     folds = []
-    for i in range(1, len(graded_dates)):
-        train_graded_dates = set(graded_dates[:i])
-        test_date = graded_dates[i]
-
-        train_graded_mask = np.array([d in train_graded_dates and s == 'graded' for d, s in zip(dates, sources_arr)])
-        train_backfill_mask = np.array([d < test_date and s in ('backfill', 'sgo_backfill') for d, s in zip(dates, sources_arr)])
-        train_mask = historical_mask | train_graded_mask | train_backfill_mask
-        test_mask = (dates_arr == test_date) & graded_mask
-
-        if train_mask.sum() < 50 or test_mask.sum() < 10:
-            continue
-
-        X_train, y_train = X_clean[train_mask], y[train_mask]
-        X_test, y_test = X_clean[test_mask], y[test_mask]
+    for test_date, train_mask, test_mask in walk_forward_splits(dates, sources_arr, min_train=50, min_test=10):
+        X_train, y_train = X[train_mask].copy(), y[train_mask]
+        X_test, y_test = X[test_mask].copy(), y[test_mask]
         sw_train = sample_weights[train_mask] if sample_weights is not None else None
+
+        if impute:
+            # Medians come from the training window only, never the test day.
+            col_medians = np.nanmedian(X_train, axis=0)
+            col_medians = np.where(np.isnan(col_medians), 0, col_medians)
+            for part in (X_train, X_test):
+                rows, cols = np.where(np.isnan(part))
+                part[rows, cols] = col_medians[cols]
+        if scale:
+            from sklearn.preprocessing import StandardScaler
+            fold_scaler = StandardScaler().fit(X_train)
+            X_train, X_test = fold_scaler.transform(X_train), fold_scaler.transform(X_test)
 
         try:
             model = model_factory()
@@ -196,8 +184,8 @@ def train_rf(X, y, dates, sources, sample_weights=None, feature_indices=None):
         )
 
     # Walk-forward CV
-    folds = walk_forward_cv(X_clean, y, dates, sources, rf_factory, "RF",
-                           sample_weights=sample_weights, impute=False)
+    # CV imputes inside each fold so test-day values never shape the medians
+    folds = walk_forward_cv(X_rf, y, dates, sources, rf_factory, "RF", sample_weights=sample_weights, impute=True)
 
     # Train final model
     model = rf_factory()
@@ -507,8 +495,9 @@ def train_logreg(X, y, dates, sources, sample_weights=None):
             random_state=42,
         )
 
-    folds = walk_forward_cv(X_scaled, y, dates, sources, lr_factory, "LogReg",
-                           sample_weights=sample_weights, impute=False)
+    # CV imputes and scales inside each fold (training rows only)
+    folds = walk_forward_cv(X, y, dates, sources, lr_factory, "LogReg",
+                           sample_weights=sample_weights, impute=True, scale=True)
 
     # Train final
     model = lr_factory()

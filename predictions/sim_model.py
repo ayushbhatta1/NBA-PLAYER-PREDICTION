@@ -24,6 +24,7 @@ Usage:
 import numpy as np
 import time
 import sys
+import zlib
 
 # ── scipy KDE import with numpy fallback ──
 try:
@@ -198,6 +199,10 @@ def _draw_samples(values, n_sims):
     n = len(values)
     mean = float(np.mean(values))
     std = float(np.std(values, ddof=1)) if n > 1 else 1.0
+    # Seed from the inputs so the same game log always yields the same draws,
+    # independent of how many props were simulated before this one.
+    seed = zlib.crc32(np.asarray(values, dtype=float).tobytes()) ^ int(n_sims)
+    rng = np.random.default_rng(seed)
 
     # Minimum std floor: prevents degenerate distributions when a player
     # posts identical stat lines (e.g., 5 games of exactly 3 rebounds)
@@ -209,7 +214,7 @@ def _draw_samples(values, n_sims):
         # bimodality for streaky players, heavy tails for volatile stats.
         try:
             kde = gaussian_kde(values, bw_method='scott')
-            samples = kde.resample(n_sims).flatten()
+            samples = kde.resample(n_sims, seed=rng).flatten()
             return samples
         except Exception:
             # KDE can fail on degenerate data (all identical values).
@@ -218,10 +223,10 @@ def _draw_samples(values, n_sims):
 
     if n >= 5:
         # Enough data for normal approximation
-        samples = np.random.normal(mean, std, size=n_sims)
+        samples = rng.normal(mean, std, size=n_sims)
     else:
         # 3-4 games: inflate std by 50% to reflect high uncertainty
-        samples = np.random.normal(mean, std * 1.5, size=n_sims)
+        samples = rng.normal(mean, std * 1.5, size=n_sims)
 
     return samples
 

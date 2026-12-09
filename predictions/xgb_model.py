@@ -25,6 +25,11 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
+try:
+    from walk_forward import inner_validation_split, walk_forward_splits
+except ImportError:  # imported as predictions.xgb_model
+    from predictions.walk_forward import inner_validation_split, walk_forward_splits
+
 warnings.filterwarnings('ignore', category=FutureWarning)
 
 try:
@@ -1071,6 +1076,23 @@ def _get_model_params(y, use_tuned=False):
     return params
 
 
+def _fit_early_stopped(params, X, y, train_mask, dates, sample_weights=None, rounds=50):
+    """Fit on ``train_mask`` with early stopping on its latest dates only."""
+    fit_mask, val_mask = inner_validation_split(train_mask, dates)
+    params = dict(params)
+    fit_kwargs = {'verbose': False}
+    if val_mask is not None and fit_mask.sum() >= 50 and val_mask.sum() > 0:
+        params['early_stopping_rounds'] = rounds
+        fit_kwargs['eval_set'] = [(X[val_mask], y[val_mask])]
+    else:
+        fit_mask = train_mask
+    if sample_weights is not None:
+        fit_kwargs['sample_weight'] = sample_weights[fit_mask]
+    model = XGBClassifier(**params)
+    model.fit(X[fit_mask], y[fit_mask], **fit_kwargs)
+    return model
+
+
 def walk_forward_cv(X, y, dates, sample_weights=None, sources=None, use_tuned=False):
     """Leave-one-day-out walk-forward cross-validation.
 
@@ -1079,49 +1101,23 @@ def walk_forward_cv(X, y, dates, sample_weights=None, sources=None, use_tuned=Fa
     Backfill data is included chronologically in training (never in test set).
     CV test splits only on graded data dates.
     """
-    dates_arr = np.array(dates)
-    sources_arr = np.array(sources) if sources is not None else np.array(['graded'] * len(dates))
-
-    # Only graded records define test folds
-    graded_mask = sources_arr == 'graded'
-    graded_dates = sorted(set(d for d, s in zip(dates, sources_arr) if s == 'graded' and d >= '2026-'))
-    # Historical = CSV synthetic (always in training)
-    historical_mask = np.array([d < '2026-' and s == 'historical' for d, s in zip(dates, sources_arr)])
-    # Backfill = nba_api reconstruction (included chronologically in training, never in test)
-    backfill_mask = np.isin(sources_arr, ['backfill', 'sgo_backfill'])
-
+    graded_dates = sorted(set(
+        str(d) for d, s in zip(dates, sources if sources is not None else ['graded'] * len(dates))
+        if s == 'graded' and str(d) >= '2026-'
+    ))
     if len(graded_dates) < 2:
         print("  WARNING: Need at least 2 graded days for walk-forward CV")
         return []
 
     folds = []
-    for i in range(1, len(graded_dates)):
-        train_graded_dates = set(graded_dates[:i])
-        test_date = graded_dates[i]
-
-        # Train = historical (always) + backfill before test date + graded before test date
-        train_graded_mask = np.array([d in train_graded_dates and s == 'graded' for d, s in zip(dates, sources_arr)])
-        train_backfill_mask = np.array([d < test_date and s in ('backfill', 'sgo_backfill') for d, s in zip(dates, sources_arr)])
-        train_mask = historical_mask | train_graded_mask | train_backfill_mask
-        # Test = graded records on this date only
-        test_mask = (dates_arr == test_date) & graded_mask
-
-        if train_mask.sum() < 50 or test_mask.sum() < 10:
-            continue
-
-        X_train, y_train = X[train_mask], y[train_mask]
+    for test_date, train_mask, test_mask in walk_forward_splits(dates, sources, min_train=50, min_test=10):
+        train_graded_dates = [d for d in graded_dates if d < test_date]
         X_test, y_test = X[test_mask], y[test_mask]
-        sw_train = sample_weights[train_mask] if sample_weights is not None else None
 
-        params = _get_model_params(y_train, use_tuned=use_tuned)
-        model = XGBClassifier(**params)
-        model.fit(
-            X_train, y_train,
-            sample_weight=sw_train,
-            eval_set=[(X_test, y_test)],
-            verbose=False,
-            early_stopping_rounds=50,
-        )
+        # Early stopping watches the latest slice of the training window,
+        # never the test day (that would leak test labels into model selection).
+        params = _get_model_params(y[train_mask], use_tuned=use_tuned)
+        model = _fit_early_stopped(params, X, y, train_mask, dates, sample_weights)
 
         y_prob = model.predict_proba(X_test)[:, 1]
         y_pred = (y_prob >= 0.5).astype(int)
@@ -1202,30 +1198,13 @@ def _build_calibration_map(folds, X, y, dates, sample_weights, sources, params):
         return None
 
     # Rebuild out-of-fold predictions for graded test data
-    dates_arr = np.array(dates)
-    sources_arr = np.array(sources) if sources is not None else np.array(['graded'] * len(dates))
-    graded_mask = sources_arr == 'graded'
-    graded_dates = sorted(set(d for d, s in zip(dates, sources_arr) if s == 'graded' and d >= '2026-'))
-    historical_mask = np.array([d < '2026-' and s == 'historical' for d, s in zip(dates, sources_arr)])
-    backfill_mask = np.isin(sources_arr, ['backfill', 'sgo_backfill'])
-
     all_probs = []
     all_actuals = []
 
-    for i in range(1, len(graded_dates)):
-        train_graded_dates = set(graded_dates[:i])
-        test_date = graded_dates[i]
-
-        train_graded_m = np.array([d in train_graded_dates and s == 'graded' for d, s in zip(dates, sources_arr)])
-        train_backfill_m = np.array([d < test_date and s in ('backfill', 'sgo_backfill') for d, s in zip(dates, sources_arr)])
-        train_mask = historical_mask | train_graded_m | train_backfill_m
-        test_mask = (dates_arr == test_date) & graded_mask
-
-        if train_mask.sum() < 50 or test_mask.sum() < 5:
-            continue
-
+    for _test_date, train_mask, test_mask in walk_forward_splits(dates, sources, min_train=50, min_test=5):
         sw_train = sample_weights[train_mask] if sample_weights is not None else None
-        m = XGBClassifier(**params)
+        fold_params = {k: v for k, v in params.items() if k != 'early_stopping_rounds'}
+        m = XGBClassifier(**fold_params)
         m.fit(X[train_mask], y[train_mask], sample_weight=sw_train, verbose=False)
         probs = m.predict_proba(X[test_mask])[:, 1]
         all_probs.extend(probs.tolist())
@@ -1336,8 +1315,6 @@ def train_model(X, y, dates, save_path=None, sample_weights=None, sources=None, 
     # Train final model on all data
     print(f"\n  Training final model on {len(y)} samples...")
     params = _get_model_params(y, use_tuned=use_tuned)
-    model = XGBClassifier(**params)
-
     # Use last day as eval set for early stopping
     unique_dates = sorted(set(dates))
     dates_arr = np.array(dates)
@@ -1346,12 +1323,12 @@ def train_model(X, y, dates, save_path=None, sample_weights=None, sources=None, 
         train_mask = dates_arr != last_date
         eval_mask = dates_arr == last_date
         sw_train = sample_weights[train_mask] if sample_weights is not None else None
+        model = XGBClassifier(**params, early_stopping_rounds=50)
         model.fit(
             X[train_mask], y[train_mask],
             sample_weight=sw_train,
             eval_set=[(X[eval_mask], y[eval_mask])],
             verbose=False,
-            early_stopping_rounds=50,
         )
         # Refit on all data with the best iteration count
         best_n = model.best_iteration + 1 if hasattr(model, 'best_iteration') and model.best_iteration else params['n_estimators']
@@ -1778,21 +1755,8 @@ def main():
             print(f"\n  Subsampled for tuning: {len(y):,} (all {len(graded_idx):,} graded + {n_other:,} other)")
 
         # Pre-compute CV splits once (same logic as walk_forward_cv)
-        dates_arr = np.array(dates)
-        graded_mask = sources_arr == 'graded'
         graded_dates = sorted(set(d for d, s in zip(dates, sources_arr) if s == 'graded' and d >= '2026-'))
-        historical_mask = np.array([d < '2026-' and s == 'historical' for d, s in zip(dates, sources_arr)])
-
-        cv_splits = []
-        for i in range(1, len(graded_dates)):
-            train_graded_dates = set(graded_dates[:i])
-            test_date = graded_dates[i]
-            train_graded_m = np.array([d in train_graded_dates and s == 'graded' for d, s in zip(dates, sources_arr)])
-            train_backfill_m = np.array([d < test_date and s in ('backfill', 'sgo_backfill') for d, s in zip(dates, sources_arr)])
-            train_mask = historical_mask | train_graded_m | train_backfill_m
-            test_mask = (dates_arr == test_date) & graded_mask
-            if train_mask.sum() >= 50 and test_mask.sum() >= 10:
-                cv_splits.append((train_mask, test_mask))
+        cv_splits = [(tr, te) for _d, tr, te in walk_forward_splits(dates, sources_arr, min_train=50, min_test=10)]
 
         print(f"  Data: {len(y):,} samples, {X.shape[1]} features, {len(cv_splits)} CV folds")
         print(f"  Graded dates: {len(graded_dates)}")
@@ -1842,14 +1806,7 @@ def main():
             all_y_test = []
             all_y_prob = []
             for train_mask, test_mask in cv_splits:
-                model = XGBClassifier(**params)
-                model.fit(
-                    X[train_mask], y[train_mask],
-                    sample_weight=sample_weights[train_mask],
-                    eval_set=[(X[test_mask], y[test_mask])],
-                    verbose=False,
-                    early_stopping_rounds=30,
-                )
+                model = _fit_early_stopped(params, X, y, train_mask, dates, sample_weights, rounds=30)
                 y_prob = model.predict_proba(X[test_mask])[:, 1]
                 all_y_test.append(y[test_mask])
                 all_y_prob.append(y_prob)
@@ -1863,9 +1820,7 @@ def main():
         print("\n  Running baseline (current params)...")
         baseline_y_test, baseline_y_prob = [], []
         for train_mask, test_mask in cv_splits:
-            m = XGBClassifier(**baseline_params)
-            m.fit(X[train_mask], y[train_mask], sample_weight=sample_weights[train_mask],
-                  eval_set=[(X[test_mask], y[test_mask])], verbose=False, early_stopping_rounds=50)
+            m = _fit_early_stopped(baseline_params, X, y, train_mask, dates, sample_weights)
             baseline_y_prob.append(m.predict_proba(X[test_mask])[:, 1])
             baseline_y_test.append(y[test_mask])
         baseline_auc = _compute_auc(np.concatenate(baseline_y_test), np.concatenate(baseline_y_prob))
