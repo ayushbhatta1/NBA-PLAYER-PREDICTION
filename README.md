@@ -1,46 +1,154 @@
-# NBA Prop Betting Pipeline
+# NBA Player Prop Prediction Pipeline
 
-AI-powered NBA player prop prediction system. Parses sportsbook boards, fetches live data, runs a 15-layer analysis pipeline, and builds parlays via multi-agent consensus.
+A personal research project that analyses NBA player prop lines (points,
+rebounds, assists, threes, steals, blocks and combos). It parses a
+sportsbook board, pulls player game logs and game context, scores each
+line with a rule-based projection plus several ML models, builds parlay
+candidates, and grades the picks after the games.
 
-## Quick Start
+Everything it produces is a **model estimate**. Nothing here is a lock, a
+guarantee or betting advice.
+
+## Setup
+
+Python 3.12 or newer (CI runs 3.13).
+
+```bash
+python3.13 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt            # runtime dependencies
+pip install -e ".[dev]"                    # optional: pytest + ruff, `nba-evaluate` command
+cp .env.example .env                       # only if you use the SGO or Kalshi clients
+```
+
+Optional model backends (`catboost`, `lightgbm`, `optuna`) are in the
+`extra-models` extra. `mlp_model.py` and `rescore_graded.py` also need
+PyTorch, which is not listed in `requirements.txt`.
+
+### Configuration
+
+Settings are read from the environment or a git-ignored `.env`
+(`predictions/config.py`):
+
+| Variable | Used by | Notes |
+|---|---|---|
+| `SGO_API_KEY` | `sgo_client.py`, `collect_daily_props.sh` | Sports Game Odds API key |
+| `KALSHI_API_KEY` | `kalshi_client.py` | Optional; public market data works without it |
+| `NBA_CACHE_DIR` | config | Defaults to `predictions/cache/` |
+| `NBA_LOG_LEVEL` | config | Defaults to `INFO` |
+
+Never commit `.env` or keys.
+
+## Evaluate the bundled graded board (offline)
+
+```bash
+python -m predictions.evaluate          # table
+python -m predictions.evaluate --json   # machine-readable
+```
+
+The evaluator scores every graded board under `predictions/YYYY-MM-DD/`
+in date order. For each day it reports pick accuracy next to
+always-UNDER and always-OVER baselines on the same settled picks, and
+Brier score, log loss and expected calibration error (ECE) for each stored
+probability next to a constant 50% baseline. When earlier graded days
+exist it adds a prior-days hit-rate baseline fitted only on those days.
+It makes no network calls and has no randomness.
+
+### Current results
+
+Run on 2026-12-09 with `python -m predictions.evaluate` against the one
+graded board in the repository (`predictions/2026-03-29/v4_graded_775_lines.json`):
+
+| Direction accuracy (775 settled picks) | |
+|---|---|
+| Model picks | 57.8% |
+| Baseline: always UNDER | 58.8% |
+| Baseline: always OVER | 41.2% |
+
+| Probability that the pick hits | Mean | Brier | Log loss | ECE |
+|---|---|---|---|---|
+| Constant 50% baseline | 50.0% | 0.2500 | 0.6931 | 0.078 |
+| `ensemble_prob` | 53.7% | 0.2435 | 0.6800 | 0.062 |
+| `xgb_prob_calibrated` | 54.7% | 0.2460 | 0.6856 | 0.054 |
+| `sim_prob` | 51.4% | 0.2606 | 0.7187 | 0.128 |
+| `reg_pick_prob` | 50.6% | 0.2739 | 0.7543 | 0.164 |
+
+Read these with care:
+
+- On this day the model's direction calls were **less accurate than
+  always picking UNDER**.
+- The ensemble and calibrated XGBoost probabilities scored slightly
+  better than a coin flip on Brier score and log loss. The simulation and
+  regression probabilities scored worse than a coin flip.
+- This is one day of picks. The repository cannot show whether the
+  models that produced these probabilities were trained before that day,
+  and one day is far too little to establish an edge.
+- Every stored price is the same default (decimal 1.91, i.e. -110), so
+  there is no closing-line or market-implied baseline and no real ROI
+  can be computed.
+
+Performance figures quoted elsewhere in the code, commit history or
+`CLAUDE.md` (backtest hit rates, AUCs, ROI) were not reproduced: the
+training data they came from lives in the git-ignored `predictions/cache/`
+and is not in the repository.
+
+The older per-day evaluator still works:
+
+```bash
+python predictions/eval_metrics.py 2026-03-29
+```
+
+It writes `eval_metrics.json` beside the graded file and updates
+`predictions/logs/eval_tracker.json`.
+
+## Running the pipeline (needs live data)
 
 ```bash
 # Parse a sportsbook board
 python3 predictions/parse_board.py < board.txt > /tmp/board.json
 
-# Train focused model on today's lines (2 min)
+# Train the focused model on today's lines
 python3 predictions/train_current_lines.py --board /tmp/board.json
 
-# Run full pipeline (research + analyze + parlays)
-python3 predictions/run_board_v5.py 2026-03-20 /tmp/board.json
+# Train / cross-validate the main XGBoost model (needs cached training data)
+python3 predictions/xgb_model.py train
+python3 predictions/xgb_model.py eval
 
-# Grade yesterday's predictions
+# Full run (research + analysis + parlays) and next-day grading
+python3 predictions/run_board_v5.py 2026-03-20 /tmp/board.json
 python3 predictions/grade_results.py 2026-03-19
 ```
 
-## Verify a graded board offline
+### How models are validated
 
-Run the evaluator on the included March 29 board from the repository root:
+- **Walk-forward splits** (`predictions/walk_forward.py`): each graded
+  day is scored by a model trained only on rows dated before it
+  (historical CSV rows, backfill before that day, earlier graded days).
+- **Early stopping** uses the latest slice of the training window, never
+  the test day.
+- **Rolling features** (L3/L5/L10, season averages, hit rates) use prior
+  games only.
+- **Season-to-date team rankings** are a single snapshot, so backfilled
+  games played before the snapshot was saved get no matchup features.
+- **Imputation and scaling** in secondary-model CV are fitted on
+  training rows only.
+- **Randomness** is seeded. Monte Carlo draws are seeded from their
+  inputs, so the same game log always gives the same result.
 
-```bash
-python -m pip install numpy
-python predictions/eval_metrics.py 2026-03-29
-python -m unittest discover -s tests -p 'test_directional_evaluation.py'
-```
+## Data sources
 
-The evaluator reads the day's graded lines and writes `eval_metrics.json` beside them.
-It updates the corresponding date in `predictions/logs/eval_tracker.json`. Version 2
-classification counts settled OVER and UNDER picks. Pushes, DNPs and skips are
-excluded. Matrix rows are actual directions and columns are predicted directions;
-both use UNDER, OVER ordering. Precision, recall and binary F1 use OVER as the
-positive class. Macro F1 gives each direction present in the predictions or outcomes
-equal weight. Undefined binary ratios use zero. Historical tracker entries need
-reevaluation before their F1 scores are comparable.
+| Source | How it is used | Terms |
+|---|---|---|
+| NBA.com stats via [`nba_api`](https://github.com/swar/nba_api) | Game logs, team stats, box scores, officials | NBA.com terms of use apply; `nba_api` is MIT-licensed |
+| ESPN public scoreboard endpoints | Schedules, spreads, injuries, news | Undocumented API, no stated licence; for personal use |
+| [PBPStats](https://www.pbpstats.com) API | Pace, on/off and WOWY splits | Free, no auth; no licence stated in this repo |
+| [Sports Game Odds](https://sportsgameodds.com) API | Multi-book prop lines, historical odds | Needs `SGO_API_KEY`; subject to the provider's plan terms |
+| [Kalshi](https://kalshi.com) API | Exchange prices for NBA markets | Subject to Kalshi's API terms |
+| `nbainjuries` package | Official injury report | Optional |
+| *NBA Database (1947 - Present)* CSV | Historical fallback for synthetic training rows | Not included; git-ignored |
+| Bundled JSON (`predictions/2026-03-*/`, `board_*.json`) | Boards, analysed props and one graded day | Generated by this pipeline |
 
-Compare the observed hit rate to the report's always-UNDER and always-OVER baselines
-on the same picks. This archive contains a single graded board. Establishing an
-out-of-sample edge requires multiple held-out dates, as-of features and executable
-prices after fees. The offline check requires no credentials or live wagers.
+The repository does not state licences for third-party data beyond the above.
+Check each provider's terms before redistributing data.
 
 ## Architecture
 
@@ -84,7 +192,7 @@ Board Text → parse_board.py → Parsed Props (JSON)
                           Output: predictions/YYYY-MM-DD/
 ```
 
-## Module Reference
+## Module reference
 
 ### Core Pipeline
 | Module | Purpose |
@@ -151,49 +259,38 @@ Board Text → parse_board.py → Parsed Props (JSON)
 | `backfill_sgo_box_scores.py` | Reconstructs ~200K props from SGO box scores |
 | `backfill_historical_csv.py` | Historical CSV data loader |
 
-## Key Design Decisions
 
-- **NEXUS v4 is primary** — 38-agent multi-agent consensus beats single-scorer Engine (75% vs 25% leg HR)
-- **Defense-first selection** — Matchup scanner (85.7% backtest) starts with "which defense is weak?" not "which player is good?"
-- **Calibration > accuracy** — Brier score is primary metric. Well-calibrated probabilities matter more for parlays than raw accuracy
-- **Focused training on real lines** — Today's sportsbook lines applied to historical games outperforms synthetic backfill data
-- **1/5th Kelly sizing** — Research shows 1/5 Kelly earned 98% ROI vs full Kelly crash
-- **143 features** — Including EWMA, median (skewness signal), per-minute production rate, and 32 NN embeddings
+## Development
 
-## Requirements
-
-```
-python >= 3.9
-nba_api
-xgboost
-scikit-learn
-numpy
-pandas
-scipy
+```bash
+ruff check .
+PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -p no:cacheprovider
 ```
 
-Optional (enhanced models):
-```
-catboost
-lightgbm
-```
+CI (`.github/workflows/ci.yml`) runs lint, the offline tests and the
+evaluation report on Python 3.13 for every push to `main` and every pull
+request. Tests never touch the network.
 
-## Output Structure
+## Limitations
 
-```
-predictions/
-├── YYYY-MM-DD/
-│   ├── YYYY-MM-DD_full_board.json    # All analyzed props
-│   ├── YYYY-MM-DD_game_research.json # Research per game
-│   ├── primary_parlays.json          # NEXUS primary picks
-│   ├── engine_parlays.json           # Engine backup picks
-│   ├── nexus_parlays.json            # Raw NEXUS output
-│   ├── shadow_parlays.json           # 122 shadow strategies
-│   ├── matchup_scanner.json          # Defense-first exploits
-│   ├── game_locks.json               # Best single pick per game
-│   ├── pregame_report.json           # Availability check
-│   └── summary.json                  # Pipeline metadata
-├── cache/                            # Cached data (not in git)
-├── primary_parlay_tracker.json       # Cumulative W/L record
-└── shadow_parlay_tracker.json        # Shadow strategy leaderboard
-```
+- Only one graded day ships with the repository. Walk-forward results
+  across many days need the git-ignored cache and graded history.
+- No real prices are stored, so expected value, ROI and Kelly sizing
+  outputs rely on an assumed -110 price, not the market.
+- Many scripts under `predictions/` are exploratory backtests. Their
+  printed numbers are not validated by the evaluation above.
+- The focused-lines model applies today's line to past games. The line
+  itself reflects information from after those games.
+- Data sources are unofficial or rate-limited and can change without notice.
+
+## Responsible gambling
+
+This is a personal statistics project, not a betting service. Sports
+outcomes are uncertain, and a model that looks good on one day can lose
+over time. Never bet more than you can afford to lose, and follow the law
+where you live. If gambling stops being fun, help is available. In the
+US, call or text 1-800-GAMBLER.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
