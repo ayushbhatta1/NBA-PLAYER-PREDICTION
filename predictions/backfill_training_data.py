@@ -27,6 +27,9 @@ import numpy as np
 import pandas as pd
 
 PREDICTIONS_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, PREDICTIONS_DIR)
+from walk_forward import snapshot_is_as_of  # noqa: E402
+
 CACHE_DIR = os.path.join(PREDICTIONS_DIR, 'cache')
 OUTPUT_PATH = os.path.join(CACHE_DIR, 'backfill_training_data.json')
 
@@ -89,6 +92,14 @@ def _load_all_gamelogs():
             continue
 
     return logs
+
+
+def _team_rankings_snapshot_date():
+    """Date (YYYY-MM-DD) the cached team rankings snapshot was written, or None."""
+    path = os.path.join(CACHE_DIR, 'team_rankings_2025-26.json')
+    if not os.path.exists(path):
+        return None
+    return datetime.fromtimestamp(os.path.getmtime(path)).strftime('%Y-%m-%d')
 
 
 def _load_team_rankings():
@@ -288,6 +299,9 @@ def generate_backfill_data():
 
     team_rankings, league_avg = _load_team_rankings()
     print(f"  Team rankings: {'loaded' if team_rankings else 'NOT FOUND'}")
+    # The rankings file is a season-to-date snapshot. It only describes games
+    # played after it was saved; earlier games get no matchup features.
+    rankings_date = _team_rankings_snapshot_date()
 
     try:
         venue_map, tz_ordinal, haversine_fn = _load_venue_data()
@@ -398,9 +412,12 @@ def generate_backfill_data():
 
                 # Matchup adjustment
                 opp_team = game_row.get('OPP_ABR', '')
-                matchup_adj, opp_allowed_rate, opp_allowed_vs_league = _matchup_adjustment(
-                    opp_team, stat_name, team_rankings, league_avg
-                )
+                if snapshot_is_as_of(game_date_str, rankings_date):
+                    matchup_adj, opp_allowed_rate, opp_allowed_vs_league = _matchup_adjustment(
+                        opp_team, stat_name, team_rankings, league_avg
+                    )
+                else:
+                    matchup_adj, opp_allowed_rate, opp_allowed_vs_league = 0.0, np.nan, np.nan
 
                 # Spread (NaN — we don't have historical ESPN scoreboard data for every game)
                 spread = np.nan

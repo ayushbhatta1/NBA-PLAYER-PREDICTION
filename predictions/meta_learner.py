@@ -32,6 +32,7 @@ import sys
 import glob
 import pickle
 import warnings
+import zlib
 from datetime import datetime
 
 import numpy as np
@@ -167,8 +168,9 @@ def _reconstruct_sim_prob(record):
         std = float(np.std(values, ddof=1)) if len(values) > 1 else 1.0
         std = max(std, mean * 0.05 + 0.5)
 
-        np.random.seed(hash((record.get('player', ''), record.get('stat', ''))) % (2**31))
-        samples = np.random.normal(mean, std, size=5000)
+        # crc32 is stable across runs; hash() of a str changes with PYTHONHASHSEED
+        key = f"{record.get('player', '')}|{record.get('stat', '')}".encode()
+        samples = np.random.default_rng(zlib.crc32(key)).normal(mean, std, size=5000)
         np.clip(samples, 0.0, None, out=samples)
 
         over_count = np.sum(samples > line_f)

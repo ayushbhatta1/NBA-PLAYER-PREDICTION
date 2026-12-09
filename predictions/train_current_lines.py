@@ -30,6 +30,9 @@ import numpy as np
 import pandas as pd
 
 PREDICTIONS_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, PREDICTIONS_DIR)
+from walk_forward import snapshot_is_as_of  # noqa: E402
+
 CACHE_DIR = os.path.join(PREDICTIONS_DIR, 'cache')
 FOCUSED_MODEL_PATH = os.path.join(CACHE_DIR, 'focused_xgb_model.pkl')
 FOCUSED_DATA_PATH = os.path.join(CACHE_DIR, 'focused_training_data.json')
@@ -228,6 +231,14 @@ def _load_venue_data():
     sys.path.insert(0, PREDICTIONS_DIR)
     from venue_data import VENUE_MAP, TZ_ORDINAL, haversine_miles
     return VENUE_MAP, TZ_ORDINAL, haversine_miles
+
+
+def _team_rankings_snapshot_date():
+    """Date (YYYY-MM-DD) the cached team rankings snapshot was written, or None."""
+    path = os.path.join(CACHE_DIR, 'team_rankings_2025-26.json')
+    if not os.path.exists(path):
+        return None
+    return datetime.fromtimestamp(os.path.getmtime(path)).strftime('%Y-%m-%d')
 
 
 def _load_team_rankings():
@@ -454,6 +465,9 @@ def generate_focused_training(board_file):
     # Load context data
     team_rankings, league_avg = _load_team_rankings()
     print(f"  Team rankings: {'loaded' if team_rankings else 'NOT FOUND'}")
+    # The rankings file is a season-to-date snapshot. It only describes games
+    # played after it was saved; earlier games get no matchup features.
+    rankings_date = _team_rankings_snapshot_date()
 
     try:
         venue_map, tz_ordinal, haversine_fn = _load_venue_data()
@@ -578,9 +592,12 @@ def generate_focused_training(board_file):
                 # Matchup adjustment (translate abbreviation to team name)
                 opp_abr = game_row.get('OPP_ABR', '')
                 opp_team = ABR_TO_TEAM_NAME.get(opp_abr, opp_abr)
-                matchup_adj, opp_allowed_rate, opp_allowed_vs_league = _matchup_adjustment(
-                    opp_team, stat_name, team_rankings, league_avg
-                )
+                if snapshot_is_as_of(game_date_str, rankings_date):
+                    matchup_adj, opp_allowed_rate, opp_allowed_vs_league = _matchup_adjustment(
+                        opp_team, stat_name, team_rankings, league_avg
+                    )
+                else:
+                    matchup_adj, opp_allowed_rate, opp_allowed_vs_league = 0.0, np.nan, np.nan
 
                 # Travel features
                 if has_venue:
@@ -885,15 +902,16 @@ def train_on_current_lines(board_file, save_data=True):
         'verbosity': 0,
     }
 
-    model = XGBClassifier(**params)
-
-    # Train with early stopping on test set
-    model.fit(
-        X_train, y_train,
-        eval_set=[(X_test, y_test)],
-        verbose=False,
-        early_stopping_rounds=50,
-    )
+    # Early stopping on the latest training dates only; the test window stays
+    # unseen until scoring (stopping on it would leak test labels).
+    from walk_forward import inner_validation_split
+    fit_mask, val_mask = inner_validation_split(train_mask, dates)
+    if val_mask is not None and fit_mask.sum() > 0 and val_mask.sum() > 0:
+        model = XGBClassifier(**params, early_stopping_rounds=50)
+        model.fit(X[fit_mask], y[fit_mask], eval_set=[(X[val_mask], y[val_mask])], verbose=False)
+    else:
+        model = XGBClassifier(**params)
+        model.fit(X_train, y_train, verbose=False)
 
     best_n = model.best_iteration + 1 if hasattr(model, 'best_iteration') and model.best_iteration else params['n_estimators']
     print(f"  Best iteration: {best_n}")

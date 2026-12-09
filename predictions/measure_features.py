@@ -30,7 +30,9 @@ from xgb_model import (
     _get_model_params,
     _compute_auc,
     _compute_logloss,
+    _fit_early_stopped,
 )
+from walk_forward import walk_forward_splits
 from xgboost import XGBClassifier
 
 # ---------------------------------------------------------------
@@ -76,21 +78,9 @@ def walk_forward_cv_with_features(X_full, y, dates, sample_weights, sources, fea
     all_y_prob = []
     fold_metrics = []
 
-    for i in range(1, len(graded_dates)):
-        train_graded_dates = set(graded_dates[:i])
-        test_date = graded_dates[i]
-
-        train_graded_m = np.array([d in train_graded_dates and s == 'graded' for d, s in zip(dates, sources_arr)])
-        train_backfill_m = np.array([d < test_date and s in ('backfill', 'sgo_backfill') for d, s in zip(dates, sources_arr)])
-        train_mask = historical_mask | train_graded_m | train_backfill_m
-        test_mask = (dates_arr == test_date) & graded_mask
-
-        if train_mask.sum() < 50 or test_mask.sum() < 10:
-            continue
-
-        X_train, y_train = X[train_mask], y[train_mask]
+    for test_date, train_mask, test_mask in walk_forward_splits(dates, sources_arr, min_train=50, min_test=10):
+        y_train = y[train_mask]
         X_test, y_test = X[test_mask], y[test_mask]
-        sw_train = sample_weights[train_mask] if sample_weights is not None else None
 
         # Build params — need to adjust monotonic constraints for feature subset
         params = _get_model_params(y_train)
@@ -99,14 +89,8 @@ def walk_forward_cv_with_features(X_full, y, dates, sample_weights, sources, fea
         subset_mono = tuple(full_mono[idx] for idx in feature_indices)
         params['monotone_constraints'] = subset_mono
 
-        model = XGBClassifier(**params)
-        model.fit(
-            X_train, y_train,
-            sample_weight=sw_train,
-            eval_set=[(X_test, y_test)],
-            verbose=False,
-            early_stopping_rounds=50,
-        )
+        # Early stopping on the latest training dates, never the test day
+        model = _fit_early_stopped(params, X, y, train_mask, dates, sample_weights)
 
         y_prob = model.predict_proba(X_test)[:, 1]
         y_pred = (y_prob >= 0.5).astype(int)
