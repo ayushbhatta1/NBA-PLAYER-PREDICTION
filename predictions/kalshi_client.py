@@ -41,7 +41,13 @@ NBA_TERMS = ["NBA", "BASKETBALL", "LAKERS", "CELTICS", "KNICKS",
              "ROCKETS", "MAVERICKS", "CLIPPERS", "BLAZERS",
              "HORNETS", "PISTONS", "RAPTORS"]
 
+MAX_SPREAD = 10  # cents; wider quotes carry too little price information
+
 CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "kalshi")
+
+
+class KalshiError(RuntimeError):
+    """A Kalshi request failed, so the fetched data would be incomplete."""
 
 
 class KalshiClient:
@@ -132,7 +138,7 @@ class KalshiClient:
                 page_params["cursor"] = cursor
             result = self._get(path, page_params)
             if not result or key not in result:
-                return
+                raise KalshiError(f"{path}: page fetch failed; refusing to return a partial list")
             yield from result[key]
             cursor = result.get("cursor")
             if not cursor:
@@ -232,13 +238,15 @@ class KalshiClient:
         last_price = mkt.get("last_price", 0) or 0
         volume = mkt.get("volume", 0) or 0
 
-        # Mid price of YES as implied probability of the title's side
-        if yes_bid and yes_ask:
-            implied_yes = (yes_bid + yes_ask) / 200  # cents to probability
-        elif last_price:
-            implied_yes = last_price / 100
-        else:
-            return None  # no quotes: no price information, skip
+        # Mid price of YES as implied probability of the title's side.
+        # Only two-sided quotes are priced: an empty side (bid 0 / ask 100),
+        # a missing quote or a wide spread is skipped, never priced off last_price.
+        raw_bid, raw_ask = mkt.get("yes_bid"), mkt.get("yes_ask")
+        if raw_bid is None or raw_ask is None or not (raw_bid > 0 and raw_ask < 100):
+            return None
+        if raw_ask - raw_bid > MAX_SPREAD:
+            return None
+        implied_yes = (raw_bid + raw_ask) / 200  # cents to probability
 
         implied_over = implied_yes if side == "over" else 1 - implied_yes
 
@@ -264,14 +272,17 @@ class KalshiClient:
         Returns list of comparisons with edge calculations."""
         comparisons = []
 
-        # Build lookup from model results
+        # Build lookup from model results, keyed on the line too: a ladder rung
+        # (20+, 25+, 30+) is only comparable to the model at that exact line.
         model_lookup = {}
         for r in model_results:
-            key = (r.get("player", "").lower(), r.get("stat", "").lower())
+            if r.get("line") is None:
+                continue
+            key = (r.get("player", "").lower(), r.get("stat", "").lower(), float(r["line"]))
             model_lookup[key] = r
 
         for kp in kalshi_props:
-            key = (kp["player"].lower(), kp["stat"].lower())
+            key = (kp["player"].lower(), kp["stat"].lower(), float(kp["line"]))
             model = model_lookup.get(key)
 
             if not model:
@@ -348,6 +359,14 @@ def main():
     args = parser.parse_args()
 
     client = KalshiClient(demo=args.demo)
+    try:
+        _run(client, args)
+    except KalshiError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+def _run(client, args):
 
     if args.status:
         status = client.get_exchange_status()
