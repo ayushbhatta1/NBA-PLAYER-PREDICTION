@@ -17,6 +17,11 @@ import json
 import os
 import unicodedata
 
+try:
+    from config import CACHE_DIR
+except ImportError:  # imported as predictions.market_signal
+    from predictions.config import CACHE_DIR
+
 
 def american_to_prob(odds_str):
     """Convert American odds string to implied probability (0-1)."""
@@ -44,8 +49,7 @@ class MarketSignal:
 
     def _load(self, date_str):
         """Load SGO cached props for a date."""
-        cache_dir = os.path.join(os.path.dirname(__file__), 'cache', 'sgo')
-        path = os.path.join(cache_dir, f'props_{date_str}.json')
+        path = os.path.join(CACHE_DIR, 'sgo', f'props_{date_str}.json')
         if not os.path.exists(path):
             return
 

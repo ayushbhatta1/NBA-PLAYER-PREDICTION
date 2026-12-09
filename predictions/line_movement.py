@@ -29,7 +29,12 @@ from statistics import median, stdev
 # CONSTANTS
 # ═══════════════════════════════════════════════════════════════
 
-_CACHE_DIR = os.path.join(os.path.dirname(__file__), 'cache', 'sgo')
+try:
+    from config import CACHE_DIR
+except ImportError:  # imported as predictions.line_movement
+    from predictions.config import CACHE_DIR
+
+_CACHE_DIR = os.path.join(CACHE_DIR, 'sgo')
 
 # Major sportsbooks -- these set sharp lines and move markets.
 # Outliers from fringe books (prophetexchange, unknown, bookmakereu) are noise.

@@ -31,6 +31,11 @@ import urllib.error
 import urllib.parse
 from datetime import datetime, timedelta
 
+try:
+    from config import CACHE_DIR
+except ImportError:  # imported as predictions.pbp_client
+    from predictions.config import CACHE_DIR
+
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -80,7 +85,7 @@ class PBPStatsClient:
 
     def __init__(self, season='2025-26', cache_dir=None):
         self.season = season
-        self.cache_dir = cache_dir or os.path.join('predictions', 'cache', 'pbp')
+        self.cache_dir = cache_dir or os.path.join(CACHE_DIR, 'pbp')
         os.makedirs(self.cache_dir, exist_ok=True)
         self._last_api_call = 0
         # In-memory cache for team totals (keyed by season)

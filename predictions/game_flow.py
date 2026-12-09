@@ -22,10 +22,15 @@ import os
 import sys
 from pathlib import Path
 
+try:
+    from config import CACHE_DIR as FETCH_CACHE_DIR
+except ImportError:  # imported as predictions.game_flow
+    from predictions.config import CACHE_DIR as FETCH_CACHE_DIR
+
 # ── PATHS ──
 SCRIPT_DIR = Path(__file__).parent
 CACHE_DIR = SCRIPT_DIR / "cache"
-HISTORICAL_PATH = CACHE_DIR / "sgo" / "historical_events.json"
+HISTORICAL_PATH = Path(FETCH_CACHE_DIR) / "sgo" / "historical_events.json"
 DISTRIBUTIONS_PATH = CACHE_DIR / "game_flow_distributions.json"
 
 # ── CONSTANTS ──

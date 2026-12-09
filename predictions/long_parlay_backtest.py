@@ -26,9 +26,14 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 import random
 
+try:
+    from config import CACHE_DIR
+except ImportError:  # imported as predictions.long_parlay_backtest
+    from predictions.config import CACHE_DIR
+
 CSV_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)),
                         "NBA Database (1947 - Present)", "PlayerStatistics.csv")
-SGO_PATH = os.path.join(os.path.dirname(__file__), "cache", "sgo", "historical_events.json")
+SGO_PATH = os.path.join(CACHE_DIR, "sgo", "historical_events.json")
 
 MIN_LINES = {'pts': 5, 'reb': 2, 'ast': 1, '3pm': 0.5, 'blk': 0.5, 'stl': 0.5}
 

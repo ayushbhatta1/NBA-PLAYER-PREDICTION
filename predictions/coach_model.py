@@ -34,7 +34,10 @@ import numpy as np
 
 API_DELAY = 0.6  # seconds between nba_api calls
 
-CACHE_DIR = os.path.join(os.path.dirname(__file__), 'cache')
+try:
+    from config import CACHE_DIR
+except ImportError:  # imported as predictions.coach_model
+    from predictions.config import CACHE_DIR
 
 # All 30 NBA team abbreviations to nba_api team IDs
 TEAM_ABR_TO_ID = {

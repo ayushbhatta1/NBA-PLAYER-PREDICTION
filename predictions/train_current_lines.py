@@ -33,9 +33,23 @@ PREDICTIONS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, PREDICTIONS_DIR)
 from walk_forward import snapshot_is_as_of  # noqa: E402
 
-CACHE_DIR = os.path.join(PREDICTIONS_DIR, 'cache')
-FOCUSED_MODEL_PATH = os.path.join(CACHE_DIR, 'focused_xgb_model.pkl')
-FOCUSED_DATA_PATH = os.path.join(CACHE_DIR, 'focused_training_data.json')
+from config import CACHE_DIR  # noqa: E402
+
+# Models and generated training data stay in predictions/cache whatever
+# NBA_CACHE_DIR says; only fetched data follows CACHE_DIR.
+MODEL_DIR = os.path.join(PREDICTIONS_DIR, 'cache')
+FOCUSED_MODEL_PATH = os.path.join(MODEL_DIR, 'focused_xgb_model.pkl')
+FOCUSED_DATA_PATH = os.path.join(MODEL_DIR, 'focused_training_data.json')
+
+
+def _cache_files():
+    """Names in CACHE_DIR, with a clear error if the cache was never filled."""
+    if not os.path.isdir(CACHE_DIR):
+        raise FileNotFoundError(
+            f"NBA cache directory not found: {CACHE_DIR}. Run the game-log fetch "
+            "(nba_fetcher) first, or point NBA_CACHE_DIR at an existing cache."
+        )
+    return os.listdir(CACHE_DIR)
 
 # Stat column mapping: board stat name -> parquet column(s)
 BASE_STATS = {
@@ -87,7 +101,7 @@ def _build_name_to_id_map():
     # Method 2: scan parquet filenames and read Player_ID from each
     # This catches any IDs that nba_api static might miss
     available_pids = set()
-    parquets = [f for f in os.listdir(CACHE_DIR)
+    parquets = [f for f in _cache_files()
                 if f.startswith('gamelog_') and f.endswith('.parquet')]
     for fname in parquets:
         try:
@@ -172,7 +186,7 @@ def _load_gamelog(player_id):
             return df
 
     # Fallback: find any matching parquet
-    for fname in os.listdir(CACHE_DIR):
+    for fname in _cache_files():
         if fname.startswith(f'gamelog_{player_id}_') and fname.endswith('.parquet'):
             path = os.path.join(CACHE_DIR, fname)
             df = pd.read_parquet(path)
@@ -950,7 +964,7 @@ def train_on_current_lines(board_file, save_data=True):
     final_model.fit(X, y, verbose=False)
 
     # Save model
-    model_path = os.path.join(CACHE_DIR, 'focused_xgb_model.json')
+    model_path = os.path.join(MODEL_DIR, 'focused_xgb_model.json')
     final_model.save_model(model_path)
     print(f"  Model saved: {model_path}")
 
@@ -1021,7 +1035,7 @@ def score_with_focused(results, model_path=None):
     and sets focused_prob on each prop dict.
     """
     if model_path is None:
-        model_path = os.path.join(CACHE_DIR, 'focused_xgb_model.json')
+        model_path = os.path.join(MODEL_DIR, 'focused_xgb_model.json')
 
     if not os.path.exists(model_path):
         print(f"  WARNING: No focused model at {model_path}")
@@ -1172,7 +1186,7 @@ def compare_models(board_file):
     results = {}
 
     # Score with focused model
-    focused_path = os.path.join(CACHE_DIR, 'focused_xgb_model.json')
+    focused_path = os.path.join(MODEL_DIR, 'focused_xgb_model.json')
     if os.path.exists(focused_path):
         focused_model = XGBClassifier()
         focused_model.load_model(focused_path)
