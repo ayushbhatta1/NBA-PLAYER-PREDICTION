@@ -82,6 +82,10 @@ class KalshiClient:
         except URLError as e:
             log.warning("[Kalshi] Connection error: %s", e)
             return None
+        except TimeoutError as e:
+            raise KalshiError(f"{path}: read timed out") from e
+        except json.JSONDecodeError as e:
+            raise KalshiError(f"{path}: response was not valid JSON") from e
 
     def get_exchange_status(self):
         """Check if exchange is online."""
@@ -141,7 +145,7 @@ class KalshiClient:
             cursor = result.get("cursor")
             if not cursor:
                 return
-        log.warning("[Kalshi] %s: stopped after %d pages (cursor not exhausted)", path, MAX_PAGES)
+        raise KalshiError(f"{path}: still paging after {MAX_PAGES} pages; refusing to return a partial list")
 
     def search_nba_events(self):
         """Find all open NBA-related events across every page of /events."""
@@ -191,7 +195,7 @@ class KalshiClient:
         Returns None for unrecognised titles and for markets with no price.
         """
         title_lower = title.lower()
-        stats_re = r"(points?|rebounds?|assists?|steals?|blocks?|three.?pointers?|3.?pointers?|3pm)"
+        stats_re = r"(points?|rebounds?|assists?|steals?|blocks?|three.?pointers?|3.?pointers?|3pm|threes)"
 
         # Pattern: "Will [Player] [get/score/record] [X]+ [stat]?"
         m = re.match(
@@ -224,6 +228,8 @@ class KalshiClient:
             'three pointer': '3pm', 'three pointers': '3pm',
             'three-pointer': '3pm', 'three-pointers': '3pm',
             '3 pointer': '3pm', '3 pointers': '3pm',
+            '3-pointer': '3pm', '3-pointers': '3pm',
+            'threes': '3pm',
             '3pm': '3pm',
         }
         stat = stat_map.get(stat_raw.lower(), stat_raw.lower())
