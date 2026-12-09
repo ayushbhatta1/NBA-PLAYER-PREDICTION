@@ -47,6 +47,18 @@ class SettingsTest(unittest.TestCase):
             if fetcher is not None:
                 self.assertEqual(fetcher.cache_dir, tmp)
 
+    def test_clear_cache_removes_only_fetcher_files(self):
+        from predictions import nba_fetcher
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("gamelog_1_2025-26.parquet", "team_rankings_2025-26.json", "keep.json"):
+                open(os.path.join(tmp, name), "w").close()
+            os.makedirs(os.path.join(tmp, "sgo"))
+            fetcher = nba_fetcher.NBAFetcher.__new__(nba_fetcher.NBAFetcher)
+            fetcher.cache_dir = tmp
+            fetcher.clear_cache()
+            self.assertEqual(sorted(os.listdir(tmp)), ["keep.json", "sgo"])
+
 
 if __name__ == "__main__":
     unittest.main()

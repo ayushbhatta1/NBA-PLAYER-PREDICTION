@@ -22,6 +22,7 @@ import pandas as pd
 import numpy as np
 import json
 import time
+import glob
 import os
 from datetime import datetime, timedelta
 
@@ -745,14 +746,18 @@ class NBAFetcher:
         return rankings
 
     def clear_cache(self):
-        """Clear all cached data"""
+        """Clear this fetcher's cached game logs and team rankings.
+
+        Only gamelog_* and team_rankings_* files are removed: the cache
+        directory is user-chosen and may hold other data.
+        """
         self._player_cache = {}
         self._gamelog_cache = {}
         self._team_rankings_cache = None
-        import shutil
-        if os.path.exists(self.cache_dir):
-            shutil.rmtree(self.cache_dir)
-            os.makedirs(self.cache_dir)
+        for pattern in ("gamelog_*", "team_rankings_*"):
+            for path in glob.glob(os.path.join(glob.escape(self.cache_dir), pattern)):
+                if os.path.isfile(path):
+                    os.remove(path)
         print("[OK] Cache cleared")
 
 
