@@ -32,7 +32,6 @@ Settings are read from the environment or a git-ignored `.env`
 | Variable | Used by | Notes |
 |---|---|---|
 | `SGO_API_KEY` | `sgo_client.py`, `collect_daily_props.sh` | Sports Game Odds API key |
-| `KALSHI_API_KEY` | `kalshi_client.py` | Optional; public market data works without it |
 | `NBA_CACHE_DIR` | config | Defaults to `predictions/cache/` |
 | `NBA_LOG_LEVEL` | config | Defaults to `INFO` |
 

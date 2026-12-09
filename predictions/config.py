@@ -29,7 +29,6 @@ def _env_file_values(paths):
 @dataclass(frozen=True)
 class Settings:
     sgo_api_key: str | None = None
-    kalshi_api_key: str | None = None
     cache_dir: str = os.path.join(PREDICTIONS_DIR, "cache")
     log_level: str = "INFO"
 
@@ -45,7 +44,6 @@ class Settings:
 
         return cls(
             sgo_api_key=get("SGO_API_KEY"),
-            kalshi_api_key=get("KALSHI_API_KEY"),
             cache_dir=get("NBA_CACHE_DIR", cls.cache_dir),
             log_level=get("NBA_LOG_LEVEL", cls.log_level).upper(),
         )
