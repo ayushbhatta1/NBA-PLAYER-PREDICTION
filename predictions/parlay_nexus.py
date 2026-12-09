@@ -3529,7 +3529,7 @@ def nexus_v4_pipeline(results, GAMES, historical_dir=None):
     start = time.time()
 
     print(f"\n{'='*65}")
-    print("  NEXUS v4 — 27-AGENT PARLAY BUILDER (Guaranteed Output)")
+    print("  NEXUS v4 — 27-AGENT PARLAY BUILDER (always returns a slate; picks are model estimates)")
     print(f"{'='*65}")
     print(f"  Input: {len(results)} prop lines")
     print("  Architecture: 3 Scouts + 4 Evaluators + 11 Constructors + 15 Devils + 5 Judges")
@@ -4051,7 +4051,7 @@ def _v4_print_output(output):
 
 
 if __name__ == '__main__':
-    print("NEXUS v4 Parlay Builder (27-Agent System + Guaranteed Output)")
+    print("NEXUS v4 Parlay Builder (27-agent system; always returns a slate)")
     print("Usage: from parlay_nexus import nexus_v4_pipeline")
     print("  nexus_v4_pipeline(results, GAMES, historical_dir=None)")
     print("\nFallback chain: nexus_v3_pipeline, nexus_parlay_pipeline also available")

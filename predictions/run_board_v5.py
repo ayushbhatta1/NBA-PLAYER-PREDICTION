@@ -30,6 +30,7 @@ from backtest_pipelines import (
     old_pipeline_select, hybrid_select, floor_first_select, xgb_select
 )
 from parlay_engine import build_primary_parlays, build_100_shadow_parlays, build_triple_safe
+from cli_format import DISCLAIMER, LEG_HEADER, leg_row, pct, section
 
 try:
     from injury_scraper import get_injury_context, get_player_status
@@ -1512,24 +1513,16 @@ def main():
     print(f"  Qualifying props: {day_signal.get('qualifying_props', '?')} | Games: {day_signal.get('qualifying_games', '?')}")
     print(f"{'='*60}")
 
-    print(f"\n{'='*60}")
-    print("  PRIMARY PICKS (Engine v1.2 — Validated UNDER Bias)")
-    print(f"{'='*60}")
+    print(section("PRIMARY PICKS (Engine v1.2, UNDER-leaning rules)"))
+    print(f"  {DISCLAIMER}")
     for pname, parlay in engine_parlays.items():
         if pname == 'day_signal':
             continue
         print(f"\n  {parlay['name']}:")
         print(f"  {parlay.get('description', '')}")
+        print(LEG_HEADER)
         for leg in parlay.get('legs', []):
-            gap = leg.get('gap', 0)
-            hr = leg.get('l10_hit_rate', 0)
-            l5 = leg.get('l5_hit_rate', 0)
-            xgb = leg.get('xgb_prob')
-            xgb_tag = f"  xgb={xgb:.3f}" if xgb is not None else ''
-            ps = leg.get('primary_score', 0)
-            print(f"    {leg['player']:22s} {leg.get('stat','?').upper():4s} "
-                  f"{leg.get('direction','?'):5s} {leg.get('line',0):5.1f}  "
-                  f"gap={gap:+.1f}  L10={hr:3.0f}% L5={l5:3.0f}%{xgb_tag}  ps={ps:.3f}")
+            print(leg_row(leg, f"score {leg.get('primary_score', 0):.3f}"))
 
     # ═══ PHASE 5b: NEXUS SECONDARY (shadow — multi-agent consensus) ═══
     nexus_parlays = nexus_v4_pipeline(filtered_results, GAMES)
@@ -1543,42 +1536,24 @@ def main():
     # Convert NEXUS output to named format
     primary_parlays = _nexus_to_primary(nexus_parlays)
 
-    print(f"\n{'='*60}")
-    print("  NEXUS SECONDARY (Multi-Agent Consensus — shadow)")
-    print(f"{'='*60}")
+    print(section("NEXUS SECONDARY (multi-agent consensus, shadow only)"))
     for pname, parlay in primary_parlays.items():
         print(f"\n  {parlay['name']}:")
         print(f"  {parlay.get('description', '')}")
+        print(LEG_HEADER)
         for leg in parlay.get('legs', []):
-            gap = leg.get('gap', 0)
-            hr = leg.get('l10_hit_rate', 0)
-            l5 = leg.get('l5_hit_rate', 0)
-            ns = leg.get('nexus_score', 0)
-            tier_tag = leg.get('screen_tier', '')
-            print(f"    {leg['player']:22s} {leg.get('stat','?').upper():4s} "
-                  f"{leg.get('direction','?'):5s} {leg.get('line',0):5.1f}  "
-                  f"gap={gap:+.1f}  L10={hr:3.0f}% L5={l5:3.0f}%  ns={ns:.1f}  [{tier_tag}]")
+            print(leg_row(leg, f"nexus {leg.get('nexus_score', 0):.1f} [{leg.get('screen_tier', '')}]"))
 
     # ═══ PHASE 5b-TRIPLE: TRIPLE-SAFE (3 independent SAFE parlays) ═══
     triple_safe = build_triple_safe(filtered_results)
 
-    print(f"\n{'='*60}")
-    print("  TRIPLE-SAFE (3 independent SAFE parlays — 98.9% at-least-1 rate)")
-    print(f"{'='*60}")
+    print(section("TRIPLE-SAFE strategy (3 non-overlapping 3-leg parlays; not risk-free)"))
     for pname, parlay in triple_safe.items():
         print(f"\n  {parlay['name']}:")
         print(f"  {parlay.get('description', '')}")
+        print(LEG_HEADER)
         for leg in parlay.get('legs', []):
-            gap = leg.get('gap', 0)
-            hr = leg.get('l10_hit_rate', 0)
-            l5 = leg.get('l5_hit_rate', 0)
-            ss = leg.get('sniper_score', 0)
-            fs = leg.get('floor_score', 0)
-            cs = leg.get('composite_score', 0)
-            print(f"    {leg['player']:22s} {leg.get('stat','?').upper():4s} "
-                  f"{leg.get('direction','?'):5s} {leg.get('line',0):5.1f}  "
-                  f"gap={gap:+.1f}  L10={hr:3.0f}% L5={l5:3.0f}%  "
-                  f"sniper={ss:.0f} floor={fs:.2f} comp={cs:.0f}")
+            print(leg_row(leg, f"sniper {leg.get('sniper_score', 0):.0f} floor {leg.get('floor_score', 0):.2f}"))
 
     # ═══ PHASE 5c: EV ANALYSIS (expected value, not just accuracy) ═══
     try:
@@ -1598,13 +1573,11 @@ def main():
         if corr_safe and corr_safe.get('legs'):
             adj_prob = corr_safe.get('adjusted_parlay_prob', 0)
             indep = corr_safe.get('independence_score', 0)
-            print(f"\n{'='*60}")
-            print(f"  CORRELATION-OPTIMIZED 3-LEG (independence={indep:.2f}, adj_prob={adj_prob:.1%})")
-            print(f"{'='*60}")
+            print(section(f"CORRELATION-OPTIMIZED 3-LEG (independence {indep:.2f}, "
+                          f"model est. parlay hit {pct(adj_prob)})"))
+            print(LEG_HEADER)
             for leg in corr_safe['legs']:
-                print(f"    {leg.get('player','?'):22s} {leg.get('stat','?').upper():4s} "
-                      f"{leg.get('direction','?'):5s} {leg.get('line',0):5.1f}  "
-                      f"prob={leg.get('prob',0):.3f}  margin={leg.get('reg_margin',0):+.1f}")
+                print(leg_row(leg, f"margin {leg.get('reg_margin', 0):+.1f}"))
     except Exception as e:
         corr_safe = None
         print(f"\n  CORR OPTIMIZER: skipped ({e})")
@@ -1647,14 +1620,15 @@ def main():
     # ═══ GAME LOCKS ═══
     game_locks = build_game_locks(results)
 
-    print("\n" + "=" * 60)
-    print("  GAME LOCKS (Best single pick per game)")
-    print("=" * 60)
+    # (saved as game_locks.json for compatibility; these are not locks)
+    print(section("TOP PICK PER GAME (model estimates)"))
+    if not game_locks:
+        print("  No game cleared the filters today.")
     for game, lock in sorted(game_locks.items()):
         conf = lock.get('confidence', 'STRONG')
-        tag = "LOCK" if conf == 'ABSOLUTE' else "LEAN"
-        print(f"  [{tag:4s}] {game:12s} | {lock['player']:20s} | {lock['direction']} {lock['stat'].upper()} {lock['line']} "
-              f"| Tier {lock['tier']} | Gap {lock['gap']:+.1f} | L10 {lock['l10_hit_rate']}% | L5 {lock['l5_hit_rate']}%")
+        tag = "HIGH" if conf == 'ABSOLUTE' else "LEAN"
+        print(f"  [{tag}] {game:<12} tier {lock['tier']}")
+        print(leg_row(lock))
 
     # ═══ SAVE ═══
     output_dir = os.path.join(os.path.dirname(__file__), date_str)
@@ -1762,9 +1736,7 @@ def main():
         json.dump(summary, f, indent=2)
 
     # Print board by game
-    print("\n" + "=" * 60)
-    print("  FULL BOARD BY GAME")
-    print("=" * 60)
+    print(section("FULL BOARD BY GAME (sorted by model estimate)"))
 
     for game_key in GAMES:
         game_results = [r for r in results if r.get('game') == game_key and 'error' not in r]
@@ -1780,14 +1752,13 @@ def main():
         # Sort by ensemble_prob (or xgb_prob) descending — no tier gating
         game_results.sort(key=lambda x: (x.get('ensemble_prob', x.get('xgb_prob', 0)) or 0), reverse=True)
 
+        print(LEG_HEADER)
         for r in game_results:
-            streak_tag = f" [{r.get('streak_status', '')}]" if r.get('streak_status', 'NEUTRAL') != 'NEUTRAL' else ''
-            ens = r.get('ensemble_prob', r.get('xgb_prob', 0)) or 0
-            print(f"    {r['player']:22s} {r['stat'].upper():4s} {r['direction']:5s} {r['line']:5.1f}  "
-                  f"proj={r.get('projection',0):5.1f}  gap={r.get('gap',0):+5.1f}  "
-                  f"L10={r.get('l10_hit_rate',0):3.0f}%  ens={ens:.3f}{streak_tag}")
+            streak_tag = f"[{r.get('streak_status', '')}]" if r.get('streak_status', 'NEUTRAL') != 'NEUTRAL' else ''
+            print(leg_row(r, f"proj {r.get('projection', 0):5.1f} {streak_tag}"))
 
-    print(f"\n\nDONE! All results saved to predictions/{date_str}/")
+    print(f"\n  {DISCLAIMER}")
+    print(f"\nDone. All results saved to predictions/{date_str}/")
     return results, engine_parlays
 
 
