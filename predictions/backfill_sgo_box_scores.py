@@ -32,10 +32,13 @@ from datetime import datetime, timedelta
 import numpy as np
 
 PREDICTIONS_DIR = os.path.dirname(os.path.abspath(__file__))
-CACHE_DIR = os.path.join(PREDICTIONS_DIR, 'cache')
+sys.path.insert(0, PREDICTIONS_DIR)
+from config import CACHE_DIR  # noqa: E402
+
 SGO_BOX_PATH = os.path.join(CACHE_DIR, 'sgo', 'season_box_scores.json')
 HISTORICAL_EVENTS_PATH = os.path.join(CACHE_DIR, 'sgo', 'historical_events.json')
-OUTPUT_PATH = os.path.join(CACHE_DIR, 'sgo_backfill_training_data.json')
+# Generated training data stays in predictions/cache (read by xgb_model).
+OUTPUT_PATH = os.path.join(PREDICTIONS_DIR, 'cache', 'sgo_backfill_training_data.json')
 
 # Stats available in SGO box scores
 BASE_STATS = {'pts': 'pts', 'reb': 'reb', 'ast': 'ast', '3pm': '3pm', 'stl': 'stl', 'blk': 'blk'}

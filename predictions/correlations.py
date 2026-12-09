@@ -21,7 +21,12 @@ from collections import defaultdict
 # DATA LOADING
 # ═══════════════════════════════════════════════════════════════
 
-_CACHE_DIR = os.path.join(os.path.dirname(__file__), 'cache', 'sgo')
+try:
+    from config import CACHE_DIR
+except ImportError:  # imported as predictions.correlations
+    from predictions.config import CACHE_DIR
+
+_CACHE_DIR = os.path.join(CACHE_DIR, 'sgo')
 _SGO_PATH = os.path.join(_CACHE_DIR, 'season_box_scores.json')
 _CSV_PATH = os.path.join(os.path.dirname(__file__), '..', 'NBA Database (1947 - Present)', 'PlayerStatistics.csv')
 

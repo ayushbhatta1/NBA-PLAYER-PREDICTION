@@ -30,8 +30,10 @@ PREDICTIONS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, PREDICTIONS_DIR)
 from walk_forward import snapshot_is_as_of  # noqa: E402
 
-CACHE_DIR = os.path.join(PREDICTIONS_DIR, 'cache')
-OUTPUT_PATH = os.path.join(CACHE_DIR, 'backfill_training_data.json')
+from config import CACHE_DIR  # noqa: E402
+
+# Generated training data stays in predictions/cache (read by xgb_model).
+OUTPUT_PATH = os.path.join(PREDICTIONS_DIR, 'cache', 'backfill_training_data.json')
 
 # Stats to generate props for
 BASE_STATS = {

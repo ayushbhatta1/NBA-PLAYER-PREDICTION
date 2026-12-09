@@ -51,6 +51,12 @@ class Settings:
         )
 
 
+# Where fetched data (game logs, team rankings, SGO and Kalshi responses) is
+# cached: NBA_CACHE_DIR, relative values from the repo root, default
+# predictions/cache. Model files are not cache and stay in predictions/cache.
+CACHE_DIR = Settings.from_env().cache_dir
+
+
 def configure_logging(settings=None):
     """Plain message-only logging for the command-line scripts."""
     settings = settings or Settings.from_env()
