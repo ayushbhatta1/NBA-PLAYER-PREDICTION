@@ -74,7 +74,7 @@ class SGOClient:
             raise ValueError("No SGO API key. Set SGO_API_KEY env var or add to .env")
         self.session = requests.Session()
         self.session.headers["X-Api-Key"] = self.api_key
-        self.cache_dir = os.path.join(os.path.dirname(__file__), "cache", "sgo")
+        self.cache_dir = os.path.join(Settings.from_env().cache_dir, "sgo")
         os.makedirs(self.cache_dir, exist_ok=True)
         self.quota_tracker_path = os.path.join(self.cache_dir, "quota_tracker.json")
         self.last_fetch_timestamp_path = os.path.join(self.cache_dir, "last_fetch_timestamp.json")
