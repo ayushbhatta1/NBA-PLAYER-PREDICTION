@@ -26,7 +26,7 @@ def run_cmd(cmd, desc):
     print(f"\n{'─'*60}")
     print(f"  {desc}")
     print(f"{'─'*60}")
-    result = subprocess.run(cmd, shell=True, capture_output=False)
+    result = subprocess.run(cmd)
     if result.returncode != 0:
         print(f"  [WARN] Command exited with code {result.returncode}")
     return result.returncode
@@ -42,7 +42,7 @@ def grade_yesterday(yesterday_str):
     grade_file = os.path.join(PREDICTIONS_DIR, yesterday_str, f'{yesterday_str}_full_board.json')
     if os.path.exists(grade_file):
         run_cmd(
-            f"python3 {PREDICTIONS_DIR}/grade_results.py {yesterday_str}",
+            [sys.executable, os.path.join(PREDICTIONS_DIR, "grade_results.py"), yesterday_str],
             f"Grading predictions for {yesterday_str}"
         )
     else:
@@ -52,7 +52,7 @@ def grade_yesterday(yesterday_str):
     primary_file = os.path.join(PREDICTIONS_DIR, yesterday_str, 'primary_parlays.json')
     if os.path.exists(primary_file):
         run_cmd(
-            f"python3 {PREDICTIONS_DIR}/grade_primary_parlays.py {yesterday_str}",
+            [sys.executable, os.path.join(PREDICTIONS_DIR, "grade_primary_parlays.py"), yesterday_str],
             f"Grading primary parlays for {yesterday_str}"
         )
     else:
@@ -62,7 +62,7 @@ def grade_yesterday(yesterday_str):
     shadow_file = os.path.join(PREDICTIONS_DIR, yesterday_str, 'shadow_parlays.json')
     if os.path.exists(shadow_file):
         run_cmd(
-            f"python3 {PREDICTIONS_DIR}/grade_shadow_parlays.py {yesterday_str}",
+            [sys.executable, os.path.join(PREDICTIONS_DIR, "grade_shadow_parlays.py"), yesterday_str],
             f"Grading shadow parlays for {yesterday_str}"
         )
     else:
@@ -76,12 +76,12 @@ def retrain_model():
     print(f"{'='*60}")
 
     run_cmd(
-        f"python3 {PREDICTIONS_DIR}/xgb_model.py train",
+        [sys.executable, os.path.join(PREDICTIONS_DIR, "xgb_model.py"), "train"],
         "Retraining XGBoost on graded + backfill + historical data"
     )
 
     run_cmd(
-        f"python3 {PREDICTIONS_DIR}/mlp_model.py train",
+        [sys.executable, os.path.join(PREDICTIONS_DIR, "mlp_model.py"), "train"],
         "Retraining MLP neural network on graded + backfill + historical data"
     )
 
@@ -96,12 +96,12 @@ def run_board(date_str, board_path):
     focused_script = os.path.join(PREDICTIONS_DIR, 'train_current_lines.py')
     if os.path.exists(focused_script):
         run_cmd(
-            f"python3 {focused_script} --board {board_path}",
+            [sys.executable, focused_script, "--board", board_path],
             f"Training focused XGBoost on today's board lines"
         )
 
     run_cmd(
-        f"python3 {PREDICTIONS_DIR}/run_board_v5.py {date_str} {board_path}",
+        [sys.executable, os.path.join(PREDICTIONS_DIR, "run_board_v5.py"), date_str, board_path],
         f"Running full pipeline for {date_str}"
     )
 
