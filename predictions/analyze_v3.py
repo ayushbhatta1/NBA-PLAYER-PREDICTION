@@ -32,8 +32,8 @@ Pipeline layers (v14: UNDER-dominant direction model):
 import json
 import os
 from datetime import datetime
-from box_score_match import find_actual
 from nba_fetcher import NBAFetcher
+from box_score_match import find_actual
 
 # ── CONFIG ──
 # v14: Gap-based tiers (legacy — still used for OVER picks and gap reporting)
@@ -1398,6 +1398,26 @@ def grade_board(predictions_file, game_date):
         'summary': summary,
         'results': results,
     }
+
+
+def _fuzzy_name_match(name1, name2):
+    """Fuzzy match two player names (unicode-aware for diacritics like Jokić)"""
+    import unicodedata
+    def _norm(s):
+        nfkd = unicodedata.normalize('NFKD', s)
+        return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower().strip()
+
+    n1 = _norm(name1)
+    n2 = _norm(name2)
+    if n1 == n2:
+        return True
+    # Check last name match + first initial
+    parts1 = n1.split()
+    parts2 = n2.split()
+    if len(parts1) >= 2 and len(parts2) >= 2:
+        if parts1[-1] == parts2[-1] and parts1[0][0] == parts2[0][0]:
+            return True
+    return False
 
 
 if __name__ == '__main__':
