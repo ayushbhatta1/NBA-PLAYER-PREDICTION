@@ -99,3 +99,13 @@ class SettingsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_provider_example_is_inert_in_environment_and_client():
+    import pytest
+
+    from predictions.sgo_client import SGOClient
+
+    assert Settings.from_env(environ={"SGO_API_KEY": " API_ key "}, env_files=[]).sgo_api_key is None
+    with pytest.raises(ValueError, match="No SGO API key"):
+        SGOClient(api_key="API_ key")
