@@ -32,6 +32,7 @@ Pipeline layers (v14: UNDER-dominant direction model):
 import json
 import os
 from datetime import datetime
+from box_score_match import find_actual
 from nba_fetcher import NBAFetcher
 
 # ── CONFIG ──
@@ -810,8 +811,12 @@ def analyze_player(player_name, stat, line, opponent=None, is_home=None,
     # OVER picks: use legacy gap-based tiers (rare — only ~0.3% of picks)
     under_conf_score = 0.0
     if direction == "UNDER":
+        # Score with the signed gap (projection minus line), as the backtest in
+        # backtest_direction.py does. `gap` was flipped negative above for
+        # display, which made a projection ABOVE the line look like a strong
+        # UNDER signal and pushed those picks into higher tiers.
         under_conf_score = under_confidence_score(
-            player_data, stat, gap, streak_status,
+            player_data, stat, adjusted_proj - line, streak_status,
             is_b2b=is_b2b, spread=spread, is_home=is_home
         )
         tier = "SKIP"
@@ -1326,19 +1331,17 @@ def grade_board(predictions_file, game_date):
             results.append({**pred, 'actual': None, 'result': 'SKIP', 'margin': None})
             continue
 
-        # Find player in actuals (fuzzy match)
-        actual_stats = None
-        for name, stats in actuals.items():
-            if _fuzzy_name_match(player, name):
-                actual_stats = stats
-                break
+        # Find player in actuals: unambiguous match only, DNP players voided
+        actual_val = find_actual(player, stat, actuals, team=pred.get('team', ''))
 
-        if actual_stats is None:
+        if actual_val is None:
             results.append({**pred, 'actual': None, 'result': 'DNP', 'margin': None})
             continue
 
-        actual_val = actual_stats.get(stat, 0)
         margin = actual_val - line
+        if actual_val == line:
+            results.append({**pred, 'actual': actual_val, 'result': 'PUSH', 'margin': 0.0})
+            continue
 
         if direction == 'OVER':
             hit = actual_val > line
@@ -1395,26 +1398,6 @@ def grade_board(predictions_file, game_date):
         'summary': summary,
         'results': results,
     }
-
-
-def _fuzzy_name_match(name1, name2):
-    """Fuzzy match two player names (unicode-aware for diacritics like Jokić)"""
-    import unicodedata
-    def _norm(s):
-        nfkd = unicodedata.normalize('NFKD', s)
-        return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower().strip()
-
-    n1 = _norm(name1)
-    n2 = _norm(name2)
-    if n1 == n2:
-        return True
-    # Check last name match + first initial
-    parts1 = n1.split()
-    parts2 = n2.split()
-    if len(parts1) >= 2 and len(parts2) >= 2:
-        if parts1[-1] == parts2[-1] and parts1[0][0] == parts2[0][0]:
-            return True
-    return False
 
 
 if __name__ == '__main__':
