@@ -183,7 +183,8 @@ class SGOClient:
                 # Get the line (fairOverUnder is the consensus/fair line)
                 fair_line = odd_data.get("fairOverUnder")
                 book_line = odd_data.get("bookOverUnder")
-                line = float(fair_line) if fair_line else (float(book_line) if book_line else None)
+                line = float(fair_line) if fair_line is not None else (
+                    float(book_line) if book_line is not None else None)
                 if line is None:
                     continue
 
@@ -403,7 +404,7 @@ class SGOClient:
             for odd_id, odd_data in odds.items():
                 # Home spread (negative = home favored)
                 if "game-sp-home" in odd_id:
-                    fair = odd_data.get("fairSpread") or odd_data.get("bookSpread")
+                    fair = odd_data.get("fairSpread") if odd_data.get("fairSpread") is not None else odd_data.get("bookSpread")
                     if fair is not None:
                         try:
                             spread = float(fair)
@@ -412,7 +413,7 @@ class SGOClient:
 
                 # Game total (over/under line)
                 if "game-ou-over" in odd_id and "all-" in odd_id:
-                    fair = odd_data.get("fairOverUnder") or odd_data.get("bookOverUnder")
+                    fair = odd_data.get("fairOverUnder") if odd_data.get("fairOverUnder") is not None else odd_data.get("bookOverUnder")
                     if fair is not None:
                         try:
                             game_total = float(fair)
@@ -421,14 +422,14 @@ class SGOClient:
 
                 # Moneylines
                 if "game-ml-home" in odd_id:
-                    fair_odds = odd_data.get("fairOdds") or odd_data.get("bookOdds")
+                    fair_odds = odd_data.get("fairOdds") if odd_data.get("fairOdds") is not None else odd_data.get("bookOdds")
                     if fair_odds:
                         try:
                             home_ml = float(str(fair_odds).replace("+", ""))
                         except (ValueError, TypeError):
                             pass
                 elif "game-ml-away" in odd_id:
-                    fair_odds = odd_data.get("fairOdds") or odd_data.get("bookOdds")
+                    fair_odds = odd_data.get("fairOdds") if odd_data.get("fairOdds") is not None else odd_data.get("bookOdds")
                     if fair_odds:
                         try:
                             away_ml = float(str(fair_odds).replace("+", ""))
