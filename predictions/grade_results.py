@@ -8,8 +8,8 @@ Usage: python3 grade_results.py 2026-03-12
 import sys
 import json
 import os
-from collections import defaultdict
 from datetime import datetime
+from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from box_score_match import find_actual  # noqa: E402
@@ -234,6 +234,7 @@ def _fallback_csv_actuals(date_str):
     """Fallback: load actuals from CSV database if nba_api fails."""
     try:
         import pandas as pd
+        from pbp_client import TEAM_SHORT_TO_ABR
         csv_path = os.path.join(os.path.dirname(__file__), '..', 'NBA Database (1947 - Present)', 'PlayerStatistics.csv')
         if not os.path.exists(csv_path):
             return None
@@ -255,9 +256,10 @@ def _fallback_csv_actuals(date_str):
             reb = int(row['reboundsTotal'])
             ast = int(row['assists'])
             mins = pd.to_numeric(row.get('numMinutes'), errors='coerce')
+            team_name = str(row.get('playerteamName', '') or '')
             actuals[name] = {
                 'min': None if pd.isna(mins) else float(mins),
-                'team': str(row.get('playerteamName', '') or ''),
+                'team': TEAM_SHORT_TO_ABR.get(team_name, team_name),
                 'pts': pts, 'reb': reb, 'ast': ast,
                 '3pm': int(row['threePointersMade']),
                 'stl': int(row['steals']), 'blk': int(row['blocks']),

@@ -10,6 +10,19 @@ from sklearn.base import BaseEstimator, ClassifierMixin  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "predictions"))
 
+# model_arena imports xgb_model, which exits when xgboost isn't installed.
+# Only these helpers are needed here, so stand in a light fake for CI.
+if "xgb_model" not in sys.modules:
+    import types
+    fake = types.ModuleType("xgb_model")
+    fake.engineer_features = lambda records: (None, None, None)
+    fake.collect_all_training_data = lambda *a, **k: []
+    fake.FEATURE_COLS = []
+    fake._compute_auc = lambda y, p: 0.5
+    fake._compute_logloss = lambda y, p: 0.0
+    fake._safe_float = float
+    sys.modules["xgb_model"] = fake
+
 import model_arena  # noqa: E402
 
 LOG = []

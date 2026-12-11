@@ -151,7 +151,6 @@ TEAM_ABR = {
 }
 
 
-
 def _parse_minutes(raw):
     """Box-score minutes in any format nba_api returns -> float, or None.
 
@@ -171,14 +170,13 @@ def _parse_minutes(raw):
             m_part, rest = s[2:].split('M', 1)
             sec = rest.replace('S', '') or '0'
             return int(m_part) + float(sec) / 60
-        if s.startswith('PT') and s.endswith('S'):
-            return float(s[2:-1]) / 60
         if ':' in s:
             m_part, sec = s.split(':', 1)
             return int(m_part) + float(sec or 0) / 60
         return float(s)
     except ValueError:
         return None
+
 
 class NBAFetcher:
     """Live NBA data fetcher using nba_api"""
@@ -709,7 +707,7 @@ class NBAFetcher:
                 all_players[name] = {
                     'pts': pts, 'reb': reb, 'ast': ast,
                     '3pm': fg3m, 'stl': stl, 'blk': blk,
-                    'min': mins,
+                    'min': round(mins, 1) if mins is not None else None,
                     'played': played,
                     'pra': pts + reb + ast,
                     'pr': pts + reb,

@@ -44,8 +44,9 @@ def _first_names_compatible(a, b):
 
 def did_not_play(stats):
     """True when the box score shows the player never took the floor."""
-    if stats.get("played") is False:
-        return True
+    played = stats.get("played")
+    if played is not None:  # explicit flag wins: rounded minutes can read 0.0
+        return not played
     mins = stats.get("min")
     return mins is not None and mins <= 0
 
