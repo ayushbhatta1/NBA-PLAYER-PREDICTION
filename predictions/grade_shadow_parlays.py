@@ -10,56 +10,22 @@ Usage: python3 grade_shadow_parlays.py 2026-03-13
 import sys
 import json
 import os
-import unicodedata
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from box_score_match import find_actual  # noqa: E402
 
 PREDICTIONS_DIR = os.path.dirname(os.path.abspath(__file__))
 TRACKER_FILE = os.path.join(PREDICTIONS_DIR, 'shadow_parlay_tracker.json')
 
 
-def _norm(s):
-    nfkd = unicodedata.normalize('NFKD', s)
-    return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower().strip()
-
-
 def _find_actual(player_name, stat, actuals, team=None):
-    """Find a player's actual stat value with fuzzy matching.
+    """Actual stat for a player; None when unmatched, ambiguous or DNP.
 
-    When team is provided and fuzzy matching (not exact), prefer the match
-    whose team matches to disambiguate players with similar names.
+    See box_score_match.py: players who did not play are voided, and a fuzzy
+    name match must be unambiguous.
     """
-    p_norm = _norm(player_name)
-    p_parts = p_norm.split()
-
-    def _get_val(stats_dict):
-        val = stats_dict.get(stat)
-        if val is None:
-            val = stats_dict.get(stat.lower())
-        return val
-
-    fuzzy_matches = []
-
-    for name, stats in actuals.items():
-        n_norm = _norm(name)
-        if p_norm == n_norm:
-            return _get_val(stats)
-        n_parts = n_norm.split()
-        if len(p_parts) >= 2 and len(n_parts) >= 2:
-            if p_parts[-1] == n_parts[-1] and p_parts[0][0] == n_parts[0][0]:
-                fuzzy_matches.append((name, stats))
-
-    if not fuzzy_matches:
-        return None
-
-    if team:
-        team_upper = team.upper()
-        for name, stats in fuzzy_matches:
-            if stats.get('team', '').upper() == team_upper:
-                return _get_val(stats)
-
-    return _get_val(fuzzy_matches[0][1])
+    return find_actual(player_name, stat, actuals, team=team)
 
 
 def grade_shadow_parlays(date_str):
@@ -108,7 +74,6 @@ def grade_shadow_parlays(date_str):
 
         leg_results = []
         hits = 0
-        has_dnp = False
 
         for leg in legs:
             player = leg.get('player', '')
@@ -123,7 +88,6 @@ def grade_shadow_parlays(date_str):
                     'player': player, 'stat': stat, 'line': line,
                     'direction': direction, 'actual': None, 'result': 'DNP',
                 })
-                has_dnp = True
                 continue
 
             # Push = actual equals line (void leg)
@@ -151,13 +115,11 @@ def grade_shadow_parlays(date_str):
                 'margin': round(actual_val - line, 1),
             })
 
-        # Count active legs (exclude DNP and PUSH)
-        push_count = sum(1 for lr in leg_results if lr['result'] == 'PUSH')
-        active_legs = len(legs) - push_count
+        # Count active legs (DNP and PUSH legs are void and drop out)
+        void_count = sum(1 for lr in leg_results if lr['result'] in ('PUSH', 'DNP'))
+        active_legs = len(legs) - void_count
 
-        if has_dnp:
-            parlay_result = 'DNP'
-        elif active_legs == 0:
+        if active_legs == 0:
             parlay_result = 'PUSH'
         elif hits == active_legs:
             parlay_result = 'HIT'
@@ -182,7 +144,7 @@ def grade_shadow_parlays(date_str):
         result = sp['result']
         legs_hit = sp.get('legs_hit', 0)
         legs_total = sp.get('legs_total', 0)
-        tag = {'HIT': 'HIT ', 'MISS': 'MISS', 'DNP': 'DNP ', 'no_build': 'SKIP'}.get(result, '????')
+        tag = {'HIT': 'HIT ', 'MISS': 'MISS', 'DNP': 'DNP ', 'PUSH': 'PUSH', 'no_build': 'SKIP'}.get(result, '????')
         print(f"  [{tag}] {name:25s} {legs_hit}/{legs_total} legs", end='')
         if result in ('HIT', 'MISS'):
             details = []
