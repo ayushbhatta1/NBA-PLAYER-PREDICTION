@@ -204,7 +204,7 @@ def update_tracker(date_str, graded):
                 wins += 1
             elif result == 'MISS':
                 losses += 1
-            elif result == 'DNP':
+            elif result in ('DNP', 'PUSH'):  # void (DNP/push)
                 dnp += 1
             total_legs_hit += entry.get('legs_hit', 0)
             total_legs += entry.get('legs_total', 0)

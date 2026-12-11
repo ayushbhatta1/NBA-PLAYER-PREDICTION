@@ -105,3 +105,11 @@ def test_played_flag_beats_rounded_zero_minutes():
     assert not did_not_play({'played': True, 'min': 0.0})
     assert did_not_play({'played': False, 'min': 12.0})
     assert did_not_play({'min': 0.0})
+
+
+def test_primary_tracker_counts_push_parlay_as_void(env):
+    parlays = {'all_void': {'legs': PARLAYS['all_void']}}
+    (env / DATE / 'primary_parlays.json').write_text(json.dumps({'parlays': parlays}))
+    gpp.grade_primary_parlays(DATE)
+    cum = json.loads(open(gpp.TRACKER_FILE).read())['cumulative']['all_void']
+    assert cum['dnp'] == 1 and cum['wins'] == 0 and cum['losses'] == 0
