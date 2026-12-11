@@ -121,7 +121,8 @@ class SGOClient:
         """Make authenticated GET request."""
         url = f"{BASE_URL}/{endpoint}"
         resp = self.session.get(url, params=params, timeout=30)
-        resp.raise_for_status()
+        if not resp.ok:
+            raise requests.HTTPError(f"SGO request failed: HTTP {resp.status_code}", response=resp)
         return resp.json()
 
     def _get_all_pages(self, endpoint, params=None):
