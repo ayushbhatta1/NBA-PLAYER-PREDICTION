@@ -67,6 +67,18 @@ STAT_MAP = {
 }
 
 
+def _parse_moneyline(odd_data):
+    """American odds from fairOdds, falling back to bookOdds when fair is "", 0 or unparseable."""
+    for key in ("fairOdds", "bookOdds"):
+        try:
+            val = float(str(odd_data.get(key)).replace("+", ""))
+        except (ValueError, TypeError):
+            continue
+        if val:
+            return val
+    return None
+
+
 class SGOClient:
     def __init__(self, api_key=None):
         self.api_key = api_key or Settings.from_env().sgo_api_key
@@ -422,19 +434,9 @@ class SGOClient:
 
                 # Moneylines
                 if "game-ml-home" in odd_id:
-                    fair_odds = odd_data.get("fairOdds") if odd_data.get("fairOdds") is not None else odd_data.get("bookOdds")
-                    if fair_odds:
-                        try:
-                            home_ml = float(str(fair_odds).replace("+", ""))
-                        except (ValueError, TypeError):
-                            pass
+                    home_ml = _parse_moneyline(odd_data) or home_ml
                 elif "game-ml-away" in odd_id:
-                    fair_odds = odd_data.get("fairOdds") if odd_data.get("fairOdds") is not None else odd_data.get("bookOdds")
-                    if fair_odds:
-                        try:
-                            away_ml = float(str(fair_odds).replace("+", ""))
-                        except (ValueError, TypeError):
-                            pass
+                    away_ml = _parse_moneyline(odd_data) or away_ml
 
             results.append({
                 "date": game_date,
