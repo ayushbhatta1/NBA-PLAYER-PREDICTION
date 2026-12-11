@@ -66,7 +66,6 @@ def grade_primary_parlays(date_str):
 
         leg_results = []
         hits = 0
-        has_dnp = False
 
         for leg in legs:
             player = leg.get('player', '')
@@ -81,7 +80,6 @@ def grade_primary_parlays(date_str):
                     'player': player, 'stat': stat, 'line': line,
                     'direction': direction, 'actual': None, 'result': 'DNP',
                 })
-                has_dnp = True
                 continue
 
             # Push = actual equals line (void leg)
@@ -109,13 +107,11 @@ def grade_primary_parlays(date_str):
                 'margin': round(actual_val - line, 1),
             })
 
-        # Count active legs (exclude DNP and PUSH)
-        push_count = sum(1 for lr in leg_results if lr['result'] == 'PUSH')
-        active_legs = len(legs) - push_count
+        # Count active legs (DNP and PUSH legs are void and drop out)
+        void_count = sum(1 for lr in leg_results if lr['result'] in ('PUSH', 'DNP'))
+        active_legs = len(legs) - void_count
 
-        if has_dnp:
-            parlay_result = 'DNP'
-        elif active_legs == 0:
+        if active_legs == 0:
             parlay_result = 'PUSH'
         elif hits == active_legs:
             parlay_result = 'HIT'
@@ -137,7 +133,7 @@ def grade_primary_parlays(date_str):
     print(f"{'='*60}")
 
     for pname, pg in graded.items():
-        tag = {'HIT': 'HIT ', 'MISS': 'MISS', 'DNP': 'DNP '}.get(pg['result'], '????')
+        tag = {'HIT': 'HIT ', 'MISS': 'MISS', 'DNP': 'DNP ', 'PUSH': 'PUSH'}.get(pg['result'], '????')
         print(f"\n  [{tag}] {pg['name']} ({pg['legs_hit']}/{pg['legs_total']} legs)")
         for lr in pg.get('leg_results', []):
             res_tag = {'HIT': 'v', 'MISS': 'x', 'DNP': '?'}.get(lr['result'], ' ')
@@ -272,7 +268,6 @@ def grade_engine_backup(date_str):
 
         leg_results = []
         hits = 0
-        has_dnp = False
 
         for leg in legs:
             player = leg.get('player', '')
@@ -287,7 +282,16 @@ def grade_engine_backup(date_str):
                     'player': player, 'stat': stat, 'line': line,
                     'direction': direction, 'actual': None, 'result': 'DNP',
                 })
-                has_dnp = True
+                continue
+
+            # Push = actual equals line (void leg)
+            if actual_val == line:
+                leg_results.append({
+                    'player': player, 'stat': stat, 'line': line,
+                    'direction': direction, 'actual': actual_val,
+                    'result': 'PUSH',
+                    'margin': 0.0,
+                })
                 continue
 
             if direction == 'OVER':
@@ -305,9 +309,13 @@ def grade_engine_backup(date_str):
                 'margin': round(actual_val - line, 1),
             })
 
-        if has_dnp:
-            parlay_result = 'DNP'
-        elif hits == len(legs):
+        # Count active legs (DNP and PUSH legs are void and drop out)
+        void_count = sum(1 for lr in leg_results if lr['result'] in ('PUSH', 'DNP'))
+        active_legs = len(legs) - void_count
+
+        if active_legs == 0:
+            parlay_result = 'PUSH'
+        elif hits == active_legs:
             parlay_result = 'HIT'
         else:
             parlay_result = 'MISS'
@@ -317,7 +325,7 @@ def grade_engine_backup(date_str):
             'method': parlay.get('method', 'parlay_engine_v1'),
             'result': parlay_result,
             'legs_hit': hits,
-            'legs_total': len(legs),
+            'legs_total': active_legs,
             'leg_results': leg_results,
         }
 
@@ -327,7 +335,7 @@ def grade_engine_backup(date_str):
         print(f"  ENGINE BACKUP GRADING — {date_str}")
         print(f"{'='*60}")
         for pname, pg in graded.items():
-            tag = {'HIT': 'HIT ', 'MISS': 'MISS', 'DNP': 'DNP '}.get(pg['result'], '????')
+            tag = {'HIT': 'HIT ', 'MISS': 'MISS', 'DNP': 'DNP ', 'PUSH': 'PUSH'}.get(pg['result'], '????')
             print(f"\n  [{tag}] {pg['name']} ({pg['legs_hit']}/{pg['legs_total']} legs)")
             for lr in pg.get('leg_results', []):
                 res_tag = {'HIT': 'v', 'MISS': 'x', 'DNP': '?'}.get(lr['result'], ' ')
