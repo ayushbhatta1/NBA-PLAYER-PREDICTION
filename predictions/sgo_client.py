@@ -22,9 +22,9 @@ from collections import defaultdict
 from urllib.parse import urlparse
 
 try:
-    from config import Settings
+    from config import Settings, usable_api_key
 except ImportError:  # imported as predictions.sgo_client
-    from predictions.config import Settings
+    from predictions.config import Settings, usable_api_key
 
 log = logging.getLogger(__name__)
 
@@ -81,7 +81,7 @@ def _parse_moneyline(odd_data):
 
 class SGOClient:
     def __init__(self, api_key=None):
-        self.api_key = api_key or Settings.from_env().sgo_api_key
+        self.api_key = usable_api_key(api_key or Settings.from_env().sgo_api_key)
         if not self.api_key:
             raise ValueError("No SGO API key. Set SGO_API_KEY env var or add to .env")
         self.session = requests.Session()
