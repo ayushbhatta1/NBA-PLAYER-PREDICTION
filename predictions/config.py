@@ -27,6 +27,12 @@ def _env_file_values(paths):
     return {}
 
 
+def usable_api_key(value):
+    """Treat the documented example value as unconfigured."""
+    value = (value or "").strip()
+    return value if value and value != "API_ key" else None
+
+
 @dataclass(frozen=True)
 class Settings:
     sgo_api_key: str | None = None
@@ -44,7 +50,7 @@ class Settings:
             return environ.get(name) or file_values.get(name) or default
 
         return cls(
-            sgo_api_key=get("SGO_API_KEY"),
+            sgo_api_key=usable_api_key(get("SGO_API_KEY")),
             # A relative NBA_CACHE_DIR is taken from the repo root, not the CWD.
             cache_dir=os.path.join(REPO_ROOT, get("NBA_CACHE_DIR", cls.cache_dir)),
             log_level=get("NBA_LOG_LEVEL", cls.log_level).upper(),

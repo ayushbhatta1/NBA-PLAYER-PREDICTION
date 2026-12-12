@@ -61,4 +61,4 @@ def test_grouped_folds_keep_dates_together():
     oof_calls = [c for c in LOG if 99 not in c[1]]
     assert oof_calls, "expected out-of-fold predictions"
     for fit_dates, val_dates in oof_calls:
-        assert fit_dates.isdisjoint(val_dates)
+        assert max(fit_dates) < min(val_dates)

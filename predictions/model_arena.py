@@ -473,15 +473,14 @@ def build_ensemble(top_results, X_train, y_train, X_test, y_test, sample_weights
     """Build a stacking meta-learner from out-of-fold predictions.
 
     Process:
-      1. Split training data into K folds
-      2. For each fold: train all top models on other folds, predict on held-out
+      1. Partition ordered training dates into a warm-up block and validation blocks
+      2. For each validation block: train all top models on strictly earlier dates
       3. Stack out-of-fold predictions as features for a LogisticRegression meta-learner
       4. Evaluate ensemble on test set
 
     Returns (meta_learner, top_models_dict, ensemble_metrics).
     """
     from sklearn.linear_model import LogisticRegression
-    from sklearn.model_selection import KFold
     from sklearn.preprocessing import StandardScaler
     from sklearn.impute import SimpleImputer
 
@@ -489,22 +488,19 @@ def build_ensemble(top_results, X_train, y_train, X_test, y_test, sample_weights
     model_names = [r['name'] for r in top_results]
     print(f"\n  Building stacking ensemble from {n_models} models: {model_names}")
 
-    K = 5
-    # Props from the same date share games, injuries and lines. A shuffled KFold
-    # puts same-day props on both sides of a fold, so out-of-fold predictions
-    # look better than they will on a new day and the meta-learner over-trusts
-    # the base models. Keep each date inside a single fold when dates are known.
-    if groups_train is not None and len(set(groups_train)) >= K:
-        from sklearn.model_selection import GroupKFold
-        fold_splits = list(GroupKFold(n_splits=K).split(X_train, y_train, groups_train))
-        print(f"    Out-of-fold split: grouped by date ({len(set(groups_train))} dates)")
-    else:
-        fold_splits = list(KFold(n_splits=K, shuffle=True, random_state=42).split(X_train))
-
-    # Out-of-fold prediction matrix
+    dates = np.asarray(groups_train)
+    if dates.shape != (len(y_train),) or len(np.unique(dates)) < 2:
+        raise ValueError("Stacking requires at least two distinct training dates")
+    date_blocks = np.array_split(np.unique(dates), min(6, len(np.unique(dates))))
+    K = len(date_blocks) - 1
     oof_preds = np.zeros((len(y_train), n_models))
+    eligible = np.zeros(len(y_train), dtype=bool)
 
-    for fold_idx, (fold_train_idx, fold_val_idx) in enumerate(fold_splits):
+    # The first block provides training history. Its rows have no prior fold.
+    for fold_idx, validation_dates in enumerate(date_blocks[1:]):
+        fold_train_idx = np.flatnonzero(dates < validation_dates[0])
+        fold_val_idx = np.flatnonzero(np.isin(dates, validation_dates))
+        eligible[fold_val_idx] = True
         X_fold_train = X_train[fold_train_idx]
         y_fold_train = y_train[fold_train_idx]
         X_fold_val = X_train[fold_val_idx]
@@ -529,6 +525,11 @@ def build_ensemble(top_results, X_train, y_train, X_test, y_test, sample_weights
 
         print(f"    Fold {fold_idx+1}/{K} complete")
 
+    oof_preds = oof_preds[eligible]
+    meta_targets = y_train[eligible]
+    if len(np.unique(meta_targets)) < 2:
+        raise ValueError("Stacking requires both target classes after the warm-up dates")
+
     # Handle any NaN in oof_preds
     nan_mask = np.isnan(oof_preds)
     if nan_mask.any():
@@ -541,7 +542,7 @@ def build_ensemble(top_results, X_train, y_train, X_test, y_test, sample_weights
     oof_scaled = meta_scaler.fit_transform(oof_preds)
 
     meta_learner = LogisticRegression(C=1.0, max_iter=1000, random_state=42)
-    meta_learner.fit(oof_scaled, y_train)
+    meta_learner.fit(oof_scaled, meta_targets)
 
     # Print meta-learner weights (which models contribute most)
     print("\n    Meta-learner coefficients (model importance):")
@@ -843,39 +844,19 @@ def train_arena(board_file=None, max_models=5):
     # Select top models
     top_results = select_top_models(eval_results, max_models=max_models)
 
-    if len(top_results) < 2:
-        print(f"  WARNING: Only {len(top_results)} model(s) survived. "
-              f"Need at least 2 for stacking. Using simple average.")
+    if not top_results:
+        print("  No eligible models for stacking")
+        return None, None
 
-    # Print results table
     print_results_table(eval_results, y_test)
-
-    # Build stacking ensemble
-    if len(top_results) >= 2:
+    try:
         meta_learner, meta_scaler, final_models, ensemble_metrics = build_ensemble(
             top_results, X_train, y_train, X_test, y_test, sw_train,
             groups_train=dates_train,
         )
-    else:
-        # Fallback: single model, no stacking
-        final_models = {top_results[0]['name']: top_results[0]['model']}
-        from sklearn.linear_model import LogisticRegression
-        from sklearn.preprocessing import StandardScaler as SS
-        meta_learner = LogisticRegression(random_state=42)
-        meta_scaler = SS()
-        # Fit trivial meta-learner on single model probs
-        single_probs = top_results[0]['y_prob'].reshape(-1, 1)
-        meta_scaler.fit(single_probs)
-        meta_learner.fit(meta_scaler.transform(single_probs), y_test)
-        ensemble_metrics = {
-            'brier': top_results[0]['brier'],
-            'auc': top_results[0]['auc'],
-            'accuracy': top_results[0]['accuracy'],
-            'cal_error': top_results[0]['cal_error'],
-            'cal_bins': top_results[0].get('cal_bins', []),
-            'model_names': [top_results[0]['name']],
-            'meta_coefs': {top_results[0]['name']: 1.0},
-        }
+    except ValueError as exc:
+        print(f"  Cannot train stacking ensemble: {exc}")
+        return None, None
 
     # Save everything
     _save_arena(meta_learner, meta_scaler, final_models, ensemble_metrics, eval_results)

@@ -92,3 +92,11 @@ def test_failed_batch_not_cached(client, monkeypatch, tmp_path):
     with pytest.raises(RuntimeError):
         client.fetch_all_historical()
     assert not (tmp_path / "historical_events.json").exists()
+
+
+def test_direct_get_redacts_response_url(client, monkeypatch):
+    monkeypatch.setattr(client.session, "get", lambda *a, **k: _error_response(503))
+    with pytest.raises(requests.HTTPError, match="HTTP 503") as exc:
+        client._get("events")
+    assert KEY not in str(exc.value)
+    assert exc.value.response.status_code == 503
