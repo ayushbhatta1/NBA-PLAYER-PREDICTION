@@ -22,9 +22,9 @@ from collections import defaultdict
 from urllib.parse import urlparse
 
 try:
-    from config import Settings
+    from config import Settings, usable_api_key
 except ImportError:  # imported as predictions.sgo_client
-    from predictions.config import Settings
+    from predictions.config import Settings, usable_api_key
 
 log = logging.getLogger(__name__)
 
@@ -81,8 +81,8 @@ def _parse_moneyline(odd_data):
 
 class SGOClient:
     def __init__(self, api_key=None):
-        self.api_key = api_key or Settings.from_env().sgo_api_key
-        if not self.api_key or self.api_key.strip() == "API_ key":
+        self.api_key = usable_api_key(api_key or Settings.from_env().sgo_api_key)
+        if not self.api_key:
             raise ValueError("No SGO API key. Set SGO_API_KEY env var or add to .env")
         self.session = requests.Session()
         self.session.headers["X-Api-Key"] = self.api_key
@@ -133,7 +133,8 @@ class SGOClient:
         """Make authenticated GET request."""
         url = f"{BASE_URL}/{endpoint}"
         resp = self.session.get(url, params=params, timeout=30)
-        resp.raise_for_status()
+        if not resp.ok:
+            raise requests.HTTPError(f"SGO request failed: HTTP {resp.status_code}", response=resp)
         return resp.json()
 
     def _get_all_pages(self, endpoint, params=None):
