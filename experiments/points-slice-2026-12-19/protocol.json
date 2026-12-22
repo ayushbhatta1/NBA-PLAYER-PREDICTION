@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "market_family": "nba_player_points_over_under",
+  "frozen_on": "2026-12-19",
+  "stored_dates": ["2026-03-29", "2026-03-30", "2026-03-31"],
+  "stored_dates_role": "development diagnostic, not an untouched holdout (2026-03-31 was already inspected)",
+  "holdout_dates": ["2027-01-19", "2027-01-20", "2027-01-21", "2027-01-22", "2027-01-23", "2027-01-24",
+                    "2027-01-25", "2027-01-26", "2027-01-27", "2027-01-28", "2027-01-29", "2027-01-30",
+                    "2027-01-31", "2027-02-01"],
+  "holdout_rule": "metrics for these dates are computed only from forecasts frozen in the hash-chained log before each tip; do not edit this list after any of these dates starts",
+  "split": "chronological walk-forward by date; every test date trained on strictly earlier dates; a game never spans train and test",
+  "min_test_n_per_fold": 200,
+  "bootstrap": {"replicates": 2000, "seed": 20261219, "cluster": "game"},
+  "models": ["archived_ensemble_p_over", "simple_logistic (season_avg-line, l10_avg-line, logit archived p)"],
+  "baselines": ["base_rate_prior_dates", "season_avg_vs_line_logistic", "market_ask_devig"],
+  "fee": {"rate": 0.07, "formula": "ceil_to_cent(rate * C * P * (1 - P))",
+          "source": "Kalshi's published general fee formula; verify the current schedule before use"},
+  "fill_model": "buy at ask, 1 contract; never midpoint; never the archived 1.91 posted odds"
+}

@@ -1,0 +1,360 @@
+{
+  "protocol": {
+    "version": 1,
+    "development": [
+      "2026-03-29",
+      "2026-03-30"
+    ],
+    "holdout": [
+      "2026-03-31"
+    ],
+    "target": "actual > archived line",
+    "features": [
+      "ensemble_log_odds_over",
+      "log1p_season_avg_minus_log1p_line"
+    ],
+    "ridge": 1.0,
+    "decision_threshold": 0.5
+  },
+  "sha256": {
+    "protocol": "dedd99f71bad006a6c7ffb52d322e6633f156aec4a94e0ddb102be387583901a",
+    "final boxes": "4fe5284cd2a73b59698d3d684c6e8fa54d00b221466ef6f2ecb7e58d5e7290be",
+    "board 2026-03-29": "8180f8d879ac65dc0caafed635b4c6e59419b72f056658f969b186fbf7475012",
+    "board 2026-03-30": "dfff3a02cc67f364c1afaca6257d6bb280a3f82596c0b12aad0fad10bd354308",
+    "board 2026-03-31": "5a82886a1990ceda4126cd9c162f43739af868135ea3a117c25cf88cf5200006"
+  },
+  "coverage": {
+    "2026-03-29": {
+      "unmatched_or_ambiguous": 76,
+      "included": 698,
+      "dnp": 46,
+      "no_pick": 8
+    },
+    "2026-03-30": {
+      "included": 656,
+      "unmatched_or_ambiguous": 57,
+      "no_pick": 28,
+      "dnp": 19
+    },
+    "2026-03-31": {
+      "included": 485,
+      "no_pick": 35,
+      "unmatched_or_ambiguous": 28
+    }
+  },
+  "training_n": 1354,
+  "development_over_rate": 0.4704579025110783,
+  "coefficients_intercept_first": [
+    -0.08987855591515442,
+    0.19533927102069074,
+    0.8433541408889021
+  ],
+  "holdout_days": {
+    "2026-03-31": {
+      "game_cluster_bootstrap": {
+        "games": 7,
+        "ridge_minus_under_accuracy_interval": [
+          -0.06118552036199095,
+          0.0
+        ]
+      },
+      "archived_picks": {
+        "n": 485,
+        "accuracy": 0.4927835051546392,
+        "over_recall": 0.2345132743362832,
+        "actual_over": 226,
+        "predicted_over": 126,
+        "calibration": {
+          "n": 485,
+          "brier": 0.2652007525979382,
+          "log_loss": 0.7255263928810576,
+          "ece": 0.10180226804123711,
+          "mean_prob": 0.4857614432989691,
+          "hit_rate": 0.465979381443299,
+          "bins": [
+            {
+              "low": 0.1,
+              "high": 0.2,
+              "n": 1,
+              "mean_prob": 0.19999999999999996,
+              "hit_rate": 1.0
+            },
+            {
+              "low": 0.2,
+              "high": 0.3,
+              "n": 19,
+              "mean_prob": 0.2608105263157895,
+              "hit_rate": 0.47368421052631576
+            },
+            {
+              "low": 0.3,
+              "high": 0.4,
+              "n": 81,
+              "mean_prob": 0.3622,
+              "hit_rate": 0.5061728395061729
+            },
+            {
+              "low": 0.4,
+              "high": 0.5,
+              "n": 160,
+              "mean_prob": 0.453853125,
+              "hit_rate": 0.475
+            },
+            {
+              "low": 0.5,
+              "high": 0.6,
+              "n": 156,
+              "mean_prob": 0.5437615384615385,
+              "hit_rate": 0.44871794871794873
+            },
+            {
+              "low": 0.6,
+              "high": 0.7,
+              "n": 64,
+              "mean_prob": 0.6371921875,
+              "hit_rate": 0.421875
+            },
+            {
+              "low": 0.7,
+              "high": 0.8,
+              "n": 4,
+              "mean_prob": 0.719275,
+              "hit_rate": 0.5
+            }
+          ]
+        }
+      },
+      "always_under": {
+        "n": 485,
+        "accuracy": 0.534020618556701,
+        "over_recall": 0.0,
+        "actual_over": 226,
+        "predicted_over": 0
+      },
+      "always_over": {
+        "n": 485,
+        "accuracy": 0.465979381443299,
+        "over_recall": 1.0,
+        "actual_over": 226,
+        "predicted_over": 485
+      },
+      "development_rate": {
+        "n": 485,
+        "accuracy": 0.534020618556701,
+        "over_recall": 0.0,
+        "actual_over": 226,
+        "predicted_over": 0,
+        "calibration": {
+          "n": 485,
+          "brier": 0.248862654663974,
+          "log_loss": 0.6908708557926108,
+          "ece": 0.004478521067779295,
+          "mean_prob": 0.4704579025110783,
+          "hit_rate": 0.465979381443299,
+          "bins": [
+            {
+              "low": 0.4,
+              "high": 0.5,
+              "n": 485,
+              "mean_prob": 0.4704579025110783,
+              "hit_rate": 0.465979381443299
+            }
+          ]
+        }
+      },
+      "ridge_logistic": {
+        "n": 485,
+        "accuracy": 0.5051546391752577,
+        "over_recall": 0.27876106194690264,
+        "actual_over": 226,
+        "predicted_over": 140,
+        "calibration": {
+          "n": 485,
+          "brier": 0.2503395199952772,
+          "log_loss": 0.6938170211876252,
+          "ece": 0.033827010520404,
+          "mean_prob": 0.4796459724490341,
+          "hit_rate": 0.465979381443299,
+          "bins": [
+            {
+              "low": 0.3,
+              "high": 0.4,
+              "n": 15,
+              "mean_prob": 0.38229533139433847,
+              "hit_rate": 0.3333333333333333
+            },
+            {
+              "low": 0.4,
+              "high": 0.5,
+              "n": 330,
+              "mean_prob": 0.46397302505361454,
+              "hit_rate": 0.47878787878787876
+            },
+            {
+              "low": 0.5,
+              "high": 0.6,
+              "n": 140,
+              "mean_prob": 0.527019774279812,
+              "hit_rate": 0.45
+            }
+          ]
+        }
+      },
+      "market": null,
+      "ridge_on_market_rows": null
+    }
+  },
+  "pooled_holdout": {
+    "game_cluster_bootstrap": {
+      "games": 7,
+      "ridge_minus_under_accuracy_interval": [
+        -0.06118552036199095,
+        0.0
+      ]
+    },
+    "archived_picks": {
+      "n": 485,
+      "accuracy": 0.4927835051546392,
+      "over_recall": 0.2345132743362832,
+      "actual_over": 226,
+      "predicted_over": 126,
+      "calibration": {
+        "n": 485,
+        "brier": 0.2652007525979382,
+        "log_loss": 0.7255263928810576,
+        "ece": 0.10180226804123711,
+        "mean_prob": 0.4857614432989691,
+        "hit_rate": 0.465979381443299,
+        "bins": [
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "n": 1,
+            "mean_prob": 0.19999999999999996,
+            "hit_rate": 1.0
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "n": 19,
+            "mean_prob": 0.2608105263157895,
+            "hit_rate": 0.47368421052631576
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "n": 81,
+            "mean_prob": 0.3622,
+            "hit_rate": 0.5061728395061729
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "n": 160,
+            "mean_prob": 0.453853125,
+            "hit_rate": 0.475
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "n": 156,
+            "mean_prob": 0.5437615384615385,
+            "hit_rate": 0.44871794871794873
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "n": 64,
+            "mean_prob": 0.6371921875,
+            "hit_rate": 0.421875
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "n": 4,
+            "mean_prob": 0.719275,
+            "hit_rate": 0.5
+          }
+        ]
+      }
+    },
+    "always_under": {
+      "n": 485,
+      "accuracy": 0.534020618556701,
+      "over_recall": 0.0,
+      "actual_over": 226,
+      "predicted_over": 0
+    },
+    "always_over": {
+      "n": 485,
+      "accuracy": 0.465979381443299,
+      "over_recall": 1.0,
+      "actual_over": 226,
+      "predicted_over": 485
+    },
+    "development_rate": {
+      "n": 485,
+      "accuracy": 0.534020618556701,
+      "over_recall": 0.0,
+      "actual_over": 226,
+      "predicted_over": 0,
+      "calibration": {
+        "n": 485,
+        "brier": 0.248862654663974,
+        "log_loss": 0.6908708557926108,
+        "ece": 0.004478521067779295,
+        "mean_prob": 0.4704579025110783,
+        "hit_rate": 0.465979381443299,
+        "bins": [
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "n": 485,
+            "mean_prob": 0.4704579025110783,
+            "hit_rate": 0.465979381443299
+          }
+        ]
+      }
+    },
+    "ridge_logistic": {
+      "n": 485,
+      "accuracy": 0.5051546391752577,
+      "over_recall": 0.27876106194690264,
+      "actual_over": 226,
+      "predicted_over": 140,
+      "calibration": {
+        "n": 485,
+        "brier": 0.2503395199952772,
+        "log_loss": 0.6938170211876252,
+        "ece": 0.033827010520404,
+        "mean_prob": 0.4796459724490341,
+        "hit_rate": 0.465979381443299,
+        "bins": [
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "n": 15,
+            "mean_prob": 0.38229533139433847,
+            "hit_rate": 0.3333333333333333
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "n": 330,
+            "mean_prob": 0.46397302505361454,
+            "hit_rate": 0.47878787878787876
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "n": 140,
+            "mean_prob": 0.527019774279812,
+            "hit_rate": 0.45
+          }
+        ]
+      }
+    },
+    "market": null,
+    "ridge_on_market_rows": null
+  }
+}

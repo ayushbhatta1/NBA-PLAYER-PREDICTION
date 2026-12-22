@@ -19,7 +19,7 @@ extra-models = ["catboost>=1.2", "lightgbm>=4.0", "optuna>=3"]
 nba-evaluate = "predictions.evaluate:main"
 
 [tool.setuptools]
-packages = ["predictions", "predictions.backtesting"]
+packages = ["predictions", "predictions.backtesting", "predictions.points_slice"]
 
 [tool.setuptools.dynamic]
 # requirements.txt stays the single source of runtime dependencies
