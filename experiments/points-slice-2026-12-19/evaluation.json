@@ -1,0 +1,239 @@
+{
+ "label": "development diagnostic, not an untouched holdout",
+ "accounting": {
+  "2026-03-29": {
+   "excluded_availability_unverified": 95
+  },
+  "2026-03-30": {
+   "included": 90,
+   "missing_features": 2,
+   "void_dnp": 3
+  },
+  "2026-03-31": {
+   "included": 75,
+   "missing_features": 5
+  }
+ },
+ "folds": [
+  {
+   "test_date": "2026-03-30",
+   "skipped": "no prior-date training data with both outcomes",
+   "test_n": 90
+  },
+  {
+   "test_date": "2026-03-31",
+   "label": "development diagnostic, not an untouched holdout",
+   "train_dates": [
+    "2026-03-30"
+   ],
+   "train_n": 90,
+   "train_games": 8,
+   "test_games": 7,
+   "prior_over_rate": 0.5222222222222223,
+   "coefficients_intercept_first": {
+    "season_avg_vs_line_logistic": [
+     0.09695386821598657,
+     0.05520924157737995
+    ],
+    "simple_logistic": [
+     0.09272585167794878,
+     -0.0067062408143459765,
+     0.0686161197041363,
+     0.17191447029357068
+    ]
+   },
+   "season_rule_accuracy": 0.52,
+   "models": {
+    "base_rate_prior_dates": {
+     "n": 75,
+     "over_rate": 0.48,
+     "accuracy": 0.48,
+     "brier": 0.2513827160493827,
+     "log_loss": 0.6959147613487845,
+     "ece": 0.04222222222222227,
+     "mean_prob": 0.5222222222222223,
+     "hit_rate": 0.48,
+     "bins": [
+      {
+       "low": 0.5,
+       "high": 0.6,
+       "n": 75,
+       "mean_prob": 0.5222222222222223,
+       "hit_rate": 0.48
+      }
+     ]
+    },
+    "archived_ensemble_p_over": {
+     "n": 75,
+     "over_rate": 0.48,
+     "accuracy": 0.48,
+     "brier": 0.27069249586666666,
+     "log_loss": 0.7379248031441303,
+     "ece": 0.13292933333333337,
+     "mean_prob": 0.481324,
+     "hit_rate": 0.48,
+     "bins": [
+      {
+       "low": 0.1,
+       "high": 0.2,
+       "n": 1,
+       "mean_prob": 0.19999999999999996,
+       "hit_rate": 1.0
+      },
+      {
+       "low": 0.2,
+       "high": 0.3,
+       "n": 3,
+       "mean_prob": 0.2741,
+       "hit_rate": 0.3333333333333333
+      },
+      {
+       "low": 0.3,
+       "high": 0.4,
+       "n": 14,
+       "mean_prob": 0.36017857142857146,
+       "hit_rate": 0.6428571428571429
+      },
+      {
+       "low": 0.4,
+       "high": 0.5,
+       "n": 24,
+       "mean_prob": 0.4594375,
+       "hit_rate": 0.4166666666666667
+      },
+      {
+       "low": 0.5,
+       "high": 0.6,
+       "n": 22,
+       "mean_prob": 0.5429454545454546,
+       "hit_rate": 0.45454545454545453
+      },
+      {
+       "low": 0.6,
+       "high": 0.7,
+       "n": 11,
+       "mean_prob": 0.642109090909091,
+       "hit_rate": 0.45454545454545453
+      }
+     ]
+    },
+    "season_avg_vs_line_logistic": {
+     "n": 75,
+     "over_rate": 0.48,
+     "accuracy": 0.56,
+     "brier": 0.2484665488821807,
+     "log_loss": 0.6900657471053918,
+     "ece": 0.048406073444568355,
+     "mean_prob": 0.5284060734445684,
+     "hit_rate": 0.48,
+     "bins": [
+      {
+       "low": 0.4,
+       "high": 0.5,
+       "n": 12,
+       "mean_prob": 0.48319594121132187,
+       "hit_rate": 0.25
+      },
+      {
+       "low": 0.5,
+       "high": 0.6,
+       "n": 63,
+       "mean_prob": 0.537017527203282,
+       "hit_rate": 0.5238095238095238
+      }
+     ]
+    },
+    "simple_logistic": {
+     "n": 75,
+     "over_rate": 0.48,
+     "accuracy": 0.4266666666666667,
+     "brier": 0.2531835280563944,
+     "log_loss": 0.6995089894811835,
+     "ece": 0.11625791231498141,
+     "mean_prob": 0.5326015677970183,
+     "hit_rate": 0.48,
+     "bins": [
+      {
+       "low": 0.4,
+       "high": 0.5,
+       "n": 16,
+       "mean_prob": 0.47580544253602397,
+       "hit_rate": 0.625
+      },
+      {
+       "low": 0.5,
+       "high": 0.6,
+       "n": 55,
+       "mean_prob": 0.5423154781413547,
+       "hit_rate": 0.43636363636363634
+      },
+      {
+       "low": 0.6,
+       "high": 0.7,
+       "n": 4,
+       "mean_prob": 0.6262198016063696,
+       "hit_rate": 0.5
+      }
+     ]
+    }
+   },
+   "market_ask_devig": "not available: no executable quotes in stored data"
+  }
+ ],
+ "pooled_comparisons_vs_base_rate": {
+  "archived_ensemble_p_over": {
+   "brier_minus_base_rate": 0.019309779817283955,
+   "ci95": [
+    -0.00576901730998078,
+    0.04282632157520031
+   ],
+   "verdict": "no reliable signal (a test fold has n < 200)"
+  },
+  "season_avg_vs_line_logistic": {
+   "brier_minus_base_rate": -0.00291616716720205,
+   "ci95": [
+    -0.006181814535988016,
+    -0.000440010996681965
+   ],
+   "verdict": "no reliable signal (a test fold has n < 200)"
+  },
+  "simple_logistic": {
+   "brier_minus_base_rate": 0.0018008120070116798,
+   "ci95": [
+    -0.004985818521786233,
+    0.008285740968804446
+   ],
+   "verdict": "no reliable signal (a test fold has n < 200)"
+  }
+ },
+ "verdict_rule": "'no reliable signal' if any test fold has n < 200 or the game-cluster bootstrap 95% CI of (model Brier - base-rate Brier) does not lie entirely below zero",
+ "paper_pnl": "no priced cohort; paper P&L not computed",
+ "fill_model": {
+  "rule": "buy 1 contract at the ask of the side with positive EV after fee",
+  "fee": "ceil_to_cent(0.07 * C * P * (1 - P))",
+  "fee_source": "from Kalshi's published general fee formula; verify the current schedule before use",
+  "never": "midpoint execution or the archived 1.91 posted odds"
+ },
+ "build_accounting": {
+  "2026-03-29": {
+   "board_points_rows": 108,
+   "unmatched_or_ambiguous": 13,
+   "posted_odds_ignored_not_executable": 86,
+   "snapshots": 95
+  },
+  "2026-03-30": {
+   "board_points_rows": 105,
+   "posted_odds_ignored_not_executable": 85,
+   "snapshots": 95,
+   "unmatched_or_ambiguous": 10
+  },
+  "2026-03-31": {
+   "board_points_rows": 84,
+   "posted_odds_ignored_not_executable": 69,
+   "snapshots": 80,
+   "unmatched_or_ambiguous": 4
+  }
+ },
+ "protocol_file": "experiments/points-slice-2026-12-19/protocol.json",
+ "protocol_sha256": "577b256bc54c9dbd50c56be2113b223263582b9541223623f8270a68ef4a80ca"
+}
