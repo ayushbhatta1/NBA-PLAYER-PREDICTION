@@ -12,7 +12,7 @@ requires-python = ">=3.12"
 dynamic = ["dependencies"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff==0.17.6"]
+dev = ["pytest>=8", "ruff==0.17.8"]
 extra-models = ["catboost>=1.2", "lightgbm>=4.0", "optuna>=3"]
 
 [project.scripts]
